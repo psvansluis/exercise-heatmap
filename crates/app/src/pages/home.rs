@@ -26,11 +26,11 @@ pub fn Home() -> impl IntoView {
         }
         ActivityUpdate::Append(entry) => {
             let activity_id = entry.activity.id.clone();
-            let show_by_default = !entry.is_completed();
+            let hide_by_default = !entry.is_completed();
             activities.update(|items| {
                 items.insert(activity_id.clone(), entry);
             });
-            if show_by_default {
+            if hide_by_default {
                 excluded_ids.update(|ids| {
                     ids.insert(activity_id);
                 });
