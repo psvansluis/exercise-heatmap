@@ -1,7 +1,5 @@
-use std::collections::HashSet;
-
-use chrono::{DateTime, NaiveDate, Utc, Weekday};
-use exercise_domain::{ActivityEntry, ActivityId, ActivityType};
+use chrono::{DateTime, NaiveDate, Utc};
+use exercise_domain::{ActivityEntry, ActivityId};
 use indexmap::IndexMap;
 
 use leptos::{
@@ -18,7 +16,7 @@ use leptos::{
 use leptos::prelude::{ElementChild, GlobalAttributes, Memo, PropAttribute};
 use web_sys::Event;
 
-use crate::utils::event_input_element;
+use crate::{filter::ActivityEntryFilters, utils::event_input_element};
 
 #[component]
 pub fn FilterPanel(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) -> impl IntoView {
@@ -125,64 +123,4 @@ fn DateFilterInput(
 
 fn format_activity_date(date: Option<DateTime<Utc>>) -> Option<String> {
     date.map(|date| date.format("%Y-%m-%d").to_string())
-}
-
-#[derive(Clone, Debug, Default)]
-struct ActivityEntryFilters {
-    min_date: Option<NaiveDate>,
-    max_date: Option<NaiveDate>,
-    day_of_week: Option<Weekday>,
-    activity_type: Option<HashSet<ActivityType>>,
-    distance_meters: Option<f64>,
-    elapsed_duration_seconds: Option<f64>,
-    timer_duration_seconds: Option<f64>,
-}
-
-impl ActivityEntryFilters {
-    fn set_min_date(&mut self, date: Option<NaiveDate>) {
-        self.min_date = date;
-    }
-
-    fn set_max_date(&mut self, date: Option<NaiveDate>) {
-        self.max_date = date;
-    }
-
-    fn applies_to(&self, entry: &ActivityEntry) -> bool {
-        let activity = &entry.activity;
-
-        // When any date filter is active, undated activities are excluded.
-        if self.min_date.is_some() || self.max_date.is_some() {
-            let Some(started_at) = activity.started_at else {
-                return false;
-            };
-            let date = started_at.date_naive();
-
-            if let Some(min_date) = self.min_date {
-                if date < min_date {
-                    return false;
-                }
-            }
-
-            if let Some(max_date) = self.max_date {
-                if date > max_date {
-                    return false;
-                }
-            }
-        }
-
-        // Additional filters can be applied here (activity_type, distance, etc.)
-
-        true
-    }
-
-    fn update_activities(&self, activities: &RwSignal<IndexMap<ActivityId, ActivityEntry>>) {
-        activities.update(|activities| {
-            for (_, entry) in activities.iter_mut() {
-                if !entry.can_include_on_map() {
-                    continue;
-                }
-                entry.include_on_map = self.applies_to(entry);
-            }
-        });
-    }
 }
