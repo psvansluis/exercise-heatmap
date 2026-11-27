@@ -7,8 +7,8 @@ use leptos::{
     attr::global::{ClassAttribute, OnAttribute},
     component,
     reactive::{
-        signal::RwSignal,
-        traits::{Get, Update},
+        signal::{ReadSignal, RwSignal},
+        traits::{Get, Update, With},
     },
     view,
 };
@@ -16,15 +16,15 @@ use leptos::{
 use leptos::prelude::{ElementChild, GlobalAttributes, Memo, PropAttribute};
 use web_sys::Event;
 
-use crate::{filter::ActivityEntryFilters, utils::event_input_element};
+use crate::{filter::ActivityFilters, utils::event_input_element};
 
 #[component]
-pub fn FilterPanel(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) -> impl IntoView {
-    let filters = RwSignal::new(ActivityEntryFilters::default());
-    let date_range = Memo::new(move |_| {
-        let activities = activities.get();
-        DateRange::new(&activities)
-    });
+pub fn FilterPanel(
+    activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
+    filters: RwSignal<ActivityFilters>,
+) -> impl IntoView {
+    let date_range =
+        Memo::new(move |_old_value| activities.with(|activities| DateRange::new(activities)));
 
     view! {
         <section class="filter-panel">
@@ -36,7 +36,7 @@ pub fn FilterPanel(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) ->
                     label="Start date"
                     input_id="start-date"
                     initial_date_fn=DateRange::min
-                    set_filter_fn=ActivityEntryFilters::set_min_date
+                    set_filter_fn=ActivityFilters::set_min_date
                     date_range=date_range
                     filters=filters
                 />
@@ -44,14 +44,10 @@ pub fn FilterPanel(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) ->
                     label="End date"
                     input_id="end-date"
                     initial_date_fn=DateRange::max
-                    set_filter_fn=ActivityEntryFilters::set_max_date
+                    set_filter_fn=ActivityFilters::set_max_date
                     date_range=date_range
                     filters=filters
                 />
-
-                <button
-                    on:click={move |_| {filters.get().update_activities(&activities)}}
-                >"apply filters"</button>
             </div>
         </section>
     }
@@ -94,9 +90,9 @@ fn DateFilterInput(
     label: &'static str,
     input_id: &'static str,
     initial_date_fn: fn(&DateRange) -> Option<DateTime<Utc>>,
-    set_filter_fn: fn(&mut ActivityEntryFilters, Option<NaiveDate>),
+    set_filter_fn: fn(&mut ActivityFilters, Option<NaiveDate>),
     date_range: Memo<DateRange>,
-    filters: RwSignal<ActivityEntryFilters>,
+    filters: RwSignal<ActivityFilters>,
 ) -> impl IntoView {
     let value = move || format_activity_date(initial_date_fn(&date_range.get()));
     let min = move || format_activity_date(date_range.get().min());

@@ -3,7 +3,7 @@ use crate::{
     utils::event_input_element,
 };
 use exercise_domain::{Activity, ActivityEntry, ActivityId, ActivityType};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use leptos::{leptos_dom::logging::console_warn, prelude::*};
 use web_sys::Event;
 
@@ -46,7 +46,7 @@ impl From<&ActivityEntry> for ActivityTableRow {
                 .timer_duration_seconds
                 .format_or_dash(format_duration),
             status: track_status.into(),
-            include_on_map: entry.include_on_map,
+            include_on_map: entry.show_by_default(),
             can_include_on_map: can_include,
         }
     }
@@ -71,7 +71,11 @@ impl From<Activity> for ActivityTableRow {
 }
 
 #[component]
-pub fn ActivityTable(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) -> impl IntoView {
+pub fn ActivityTable(
+    activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
+    excluded_ids: RwSignal<IndexSet<ActivityId>>,
+    filtered_ids: Memo<IndexSet<ActivityId>>,
+) -> impl IntoView {
     provide_context(activities);
 
     view! {
@@ -81,6 +85,7 @@ pub fn ActivityTable(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) 
                     <thead>
                         <tr>
                             <th scope="col" class="activity-select-col">"Map"</th>
+                            <th scope="col">"Passes filters"</th>
                             <th scope="col">"Activity name"</th>
                             <th scope="col">"Timestamp"</th>
                             <th scope="col">"Activity type"</th>
@@ -94,21 +99,22 @@ pub fn ActivityTable(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) 
                         {move || {
                             let map = activities.get();
                             map.values().map(ActivityTableRow::from).map(|row| {
-                                let id = row.id.0.clone();
-                                let aria_label = format!("Include {} on map", row.name);
+                                let id = row.id;
+                                let passes_filters = filtered_ids.with(|ids| ids.contains(&id));
                                 view! {
                                     <tr>
                                         <td class="activity-select-cell">
                                             <input
-                                                id=id
+                                                id=id.0.clone()
                                                 type="checkbox"
                                                 class="activity-map-checkbox"
                                                 prop:checked=row.include_on_map
                                                 disabled=!row.can_include_on_map
-                                                aria-label=aria_label
-                                                on:change=toggle_activity
+                                                aria-label=format!("Include {} on map", row.name)
+                                                on:change={move |event| toggle_activity(event, &excluded_ids)}
                                             />
                                         </td>
+                                        <td>{if passes_filters { "✓" } else { "" }}</td>
                                         <td>{row.name}</td>
                                         <td>{row.timestamp}</td>
                                         <td>{row.activity_type}</td>
@@ -130,23 +136,19 @@ pub fn ActivityTable(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) 
     }
 }
 
-fn toggle_activity(event: Event) {
+fn toggle_activity(event: Event, excluded_ids: &RwSignal<IndexSet<ActivityId>>) {
     let Some(input) = event_input_element(&event) else {
         console_warn("No input element found for event");
         return;
     };
 
-    let Some(activities) = use_context::<RwSignal<IndexMap<ActivityId, ActivityEntry>>>() else {
-        console_warn("No activities context found");
-        return;
-    };
     let id = ActivityId(input.id());
-    let new_state = input.checked();
-    activities.update(|activities| {
-        if let Some(entry) = activities.get_mut(&id) {
-            if entry.can_include_on_map() {
-                entry.include_on_map = new_state;
-            }
+    let activity_checked = input.checked();
+    excluded_ids.update(|ids| {
+        if activity_checked {
+            ids.shift_remove(&id);
+        } else {
+            ids.insert(id);
         }
     });
 }

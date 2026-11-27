@@ -1,12 +1,10 @@
 use std::collections::HashSet;
 
 use chrono::{NaiveDate, Weekday};
-use exercise_domain::{Activity, ActivityEntry, ActivityId, ActivityType};
-use indexmap::IndexMap;
-use leptos::reactive::{signal::RwSignal, traits::Update};
+use exercise_domain::{Activity, ActivityType};
 
 #[derive(Clone, Debug, Default)]
-pub struct ActivityEntryFilters {
+pub struct ActivityFilters {
     min_date: Option<NaiveDate>,
     max_date: Option<NaiveDate>,
     day_of_week: Option<Weekday>,
@@ -16,7 +14,7 @@ pub struct ActivityEntryFilters {
     timer_duration_seconds: Option<f64>,
 }
 
-impl ActivityEntryFilters {
+impl ActivityFilters {
     pub fn set_min_date(&mut self, date: Option<NaiveDate>) {
         self.min_date = date;
     }
@@ -50,17 +48,6 @@ impl ActivityEntryFilters {
 
         true
     }
-
-    pub fn update_activities(&self, activities: &RwSignal<IndexMap<ActivityId, ActivityEntry>>) {
-        activities.update(|activities| {
-            for (_, entry) in activities.iter_mut() {
-                if !entry.can_include_on_map() {
-                    continue;
-                }
-                entry.include_on_map = self.applies_to(&entry.activity);
-            }
-        });
-    }
 }
 
 #[cfg(test)]
@@ -70,13 +57,13 @@ mod tests {
     use chrono::NaiveDate;
 
     use chrono::{TimeZone, Utc};
-    use exercise_domain::{Activity, ActivitySource};
+    use exercise_domain::{Activity, ActivityId, ActivitySource};
 
-    use crate::filter::ActivityEntryFilters;
+    use crate::filter::ActivityFilters;
 
     #[test]
     fn test_date_filtering() {
-        let mut filters = ActivityEntryFilters::default();
+        let mut filters = ActivityFilters::default();
         filters.set_min_date(NaiveDate::from_ymd_opt(2023, 1, 1));
         filters.set_max_date(NaiveDate::from_ymd_opt(2023, 12, 31));
 

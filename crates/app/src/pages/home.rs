@@ -1,16 +1,22 @@
-use crate::components::{
-    activity_table::ActivityTable,
-    filter_panel::FilterPanel,
-    import_panel::{ActivityUpdate, ImportPanel},
-    maplibre_map::MapLibreMap,
+use crate::{
+    components::{
+        activity_table::ActivityTable,
+        filter_panel::FilterPanel,
+        import_panel::{ActivityUpdate, ImportPanel},
+        maplibre_map::MapLibreMap,
+    },
+    filter::ActivityFilters,
 };
 use exercise_domain::{ActivityEntry, ActivityId};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, IndexSet};
 use leptos::prelude::*;
 
 #[component]
 pub fn Home() -> impl IntoView {
     let activities = RwSignal::new(IndexMap::<ActivityId, ActivityEntry>::new());
+    let (activities_read, _activities_write) = activities.split();
+    let filters = RwSignal::new(ActivityFilters::default());
+
     let on_activity_update = Callback::new(move |update| match update {
         ActivityUpdate::Clear => activities.set(IndexMap::new()),
         ActivityUpdate::Append(entry) => {
@@ -20,12 +26,30 @@ pub fn Home() -> impl IntoView {
         }
     });
 
+    let filtered_ids: Memo<IndexSet<ActivityId>> = Memo::new(move |_| {
+        let filters = filters.get();
+        activities
+            .get()
+            .iter()
+            .filter(|(_, entry)| filters.applies_to(&entry.activity))
+            .map(|(id, _)| id.clone())
+            .collect()
+    });
+
+    let excluded_ids: RwSignal<IndexSet<ActivityId>> = RwSignal::new(IndexSet::new());
+
     // Entries whose tracks should be drawn on the map.
     let active_entries = Signal::derive(move || {
+        let filters = filters.get();
+        let excluded_ids = excluded_ids.get();
         activities
             .get()
             .values()
-            .filter(|e| e.include_on_map && e.track.is_some())
+            .filter(|e| {
+                !excluded_ids.contains(&e.activity.id)
+                    && e.track.is_some()
+                    && filters.applies_to(&e.activity)
+            })
             .cloned()
             .collect::<Vec<_>>()
     });
@@ -57,9 +81,9 @@ pub fn Home() -> impl IntoView {
 
             <ImportPanel on_activity_update=on_activity_update />
 
-            <FilterPanel activities=activities />
+            <FilterPanel activities=activities_read filters=filters />
 
-            <ActivityTable activities=activities />
+            <ActivityTable activities=activities_read filtered_ids=filtered_ids excluded_ids=excluded_ids />
 
             <Show when=move || first_valid_track_center().is_some()>
                 {move || {

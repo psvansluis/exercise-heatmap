@@ -64,26 +64,22 @@ pub struct Track {
 pub struct ActivityEntry {
     pub activity: Activity,
     pub track: Option<Track>,
-    pub include_on_map: bool,
 }
 
 impl ActivityEntry {
     pub fn new(activity: Activity, track: Option<Track>) -> Self {
-        let has_track = track.is_some();
-        let has_duration = activity.elapsed_duration_seconds.is_some()
-            || activity.timer_duration_seconds.is_some();
-        let include_on_map = has_track && has_duration;
-
-        Self {
-            activity,
-            track,
-            include_on_map,
-        }
+        Self { activity, track }
     }
 
     /// Whether this entry has a GPS track and can be included on a map.
     pub fn can_include_on_map(&self) -> bool {
         self.track.is_some()
+    }
+
+    pub fn show_by_default(&self) -> bool {
+        self.can_include_on_map()
+            && (self.activity.elapsed_duration_seconds.is_some()
+                || self.activity.timer_duration_seconds.is_some())
     }
 }
 
@@ -139,7 +135,7 @@ mod tests {
         let activity = sample_activity(Some(1200.0), Some(1100.0));
         let entry = ActivityEntry::new(activity, None);
 
-        assert!(!entry.include_on_map);
+        assert!(!entry.show_by_default());
         assert!(!entry.can_include_on_map());
     }
 
@@ -147,16 +143,16 @@ mod tests {
     fn activity_with_track_and_durations_defaults_to_on() {
         let activity_with_both = sample_activity(Some(1200.0), Some(1100.0));
         let entry_both = ActivityEntry::new(activity_with_both, Some(sample_track()));
-        assert!(entry_both.include_on_map);
+        assert!(entry_both.show_by_default());
         assert!(entry_both.can_include_on_map());
 
         let activity_with_elapsed = sample_activity(Some(1200.0), None);
         let entry_elapsed = ActivityEntry::new(activity_with_elapsed, Some(sample_track()));
-        assert!(entry_elapsed.include_on_map);
+        assert!(entry_elapsed.show_by_default());
 
         let activity_with_timer = sample_activity(None, Some(1100.0));
         let entry_timer = ActivityEntry::new(activity_with_timer, Some(sample_track()));
-        assert!(entry_timer.include_on_map);
+        assert!(entry_timer.show_by_default());
     }
 
     #[test]
@@ -164,7 +160,7 @@ mod tests {
         let activity = sample_activity(None, None);
         let entry = ActivityEntry::new(activity, Some(sample_track()));
 
-        assert!(!entry.include_on_map);
+        assert!(!entry.show_by_default());
         assert!(entry.can_include_on_map());
     }
 }
