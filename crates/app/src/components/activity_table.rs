@@ -74,10 +74,8 @@ pub fn ActivityTable(
     excluded_ids: RwSignal<IndexSet<ActivityId>>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
-    provide_context(activities);
-
     view! {
-        <Show when=move || !activities.get().is_empty()>
+        <Show when=move || !activities.with(|activities| activities.is_empty()) >
             <div class="activity-table-scroll" role="region" aria-label="Imported activity results" tabindex="0">
                 <table class="activity-table">
                     <thead>
@@ -95,42 +93,69 @@ pub fn ActivityTable(
                     </thead>
                     <tbody>
                         {move || {
-                            let map = activities.get();
-                            map.values().map(ActivityTableRow::from).map(|row| {
-                                let id = row.id;
-                                let passes_filters = filtered_ids.with(|ids| ids.contains(&id));
-                                view! {
-                                    <tr>
-                                        <td class="activity-select-cell">
-                                            <input
-                                                id=id.0.clone()
-                                                type="checkbox"
-                                                class="activity-map-checkbox"
-                                                prop:checked={move || !excluded_ids.with(|ids| ids.contains(&id))}
-                                                disabled=!row.can_include_on_map
-                                                aria-label=format!("Include {} on map", row.name)
-                                                on:change={move |event| toggle_activity(event, &excluded_ids)}
+                            activities.with(|map| {
+                                map.values()
+                                    .map(ActivityTableRow::from)
+                                    .map(|row| {
+                                        view! {
+                                            <ActivityRow
+                                                row=row
+                                                excluded_ids=excluded_ids
+                                                filtered_ids=filtered_ids
                                             />
-                                        </td>
-                                        <td>{if passes_filters { "✓" } else { "" }}</td>
-                                        <td>{row.name}</td>
-                                        <td>{row.timestamp}</td>
-                                        <td>{row.activity_type}</td>
-                                        <td>{row.distance}</td>
-                                        <td>{row.elapsed_duration}</td>
-                                        <td>{row.timer_duration}</td>
-                                        <td class="activity-result">{row.status}</td>
-                                    </tr>
-                                }
-                            }).collect_view()
+                                        }
+                                    })
+                                    .collect_view()
+                            })
                         }}
                     </tbody>
                 </table>
             </div>
-            <p class="activity-count">
-                {move || format!("{} activities", activities.get().len())}
-            </p>
         </Show>
+    }
+}
+
+/// A single table row. All values are static per render; the checkbox and the
+/// filter indicator carry their own reactive closures so they update without
+/// re-rendering the rest of the table.
+#[component]
+fn ActivityRow(
+    row: ActivityTableRow,
+    excluded_ids: RwSignal<IndexSet<ActivityId>>,
+    filtered_ids: Memo<IndexSet<ActivityId>>,
+) -> impl IntoView {
+    let id = row.id;
+    let passes_filters_id = id.clone();
+    let aria_label = format!("Include {} on map", row.name);
+
+    view! {
+        <tr>
+            <td class="activity-select-cell">
+                <input
+                    id=id.0.clone()
+                    type="checkbox"
+                    class="activity-map-checkbox"
+                    prop:checked=move || !excluded_ids.with(|ids| ids.contains(&id))
+                    disabled=!row.can_include_on_map
+                    aria-label=aria_label
+                    on:change=move |event| toggle_activity(event, &excluded_ids)
+                />
+            </td>
+            <td>{move || {
+                if filtered_ids.with(|ids| ids.contains(&passes_filters_id)) {
+                    "✓"
+                } else {
+                    ""
+                }
+            }}</td>
+            <td>{row.name}</td>
+            <td>{row.timestamp}</td>
+            <td>{row.activity_type}</td>
+            <td>{row.distance}</td>
+            <td>{row.elapsed_duration}</td>
+            <td>{row.timer_duration}</td>
+            <td class="activity-result">{row.status}</td>
+        </tr>
     }
 }
 

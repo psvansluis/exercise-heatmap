@@ -39,42 +39,32 @@ pub fn Home() -> impl IntoView {
     });
 
     let filtered_ids: Memo<IndexSet<ActivityId>> = Memo::new(move |_| {
-        let filters = filters.get();
         activities
-            .get()
-            .iter()
-            .filter(|(_, entry)| filters.applies_to(&entry.activity))
-            .map(|(id, _)| id.clone())
-            .collect()
+            .with(|activities| filters.with(|filters| filtered_activity_ids(activities, filters)))
     });
 
     // Entries whose tracks should be drawn on the map.
     let active_entries = Signal::derive(move || {
-        let filters = filters.get();
-        let excluded_ids = excluded_ids.get();
-        activities
-            .get()
-            .values()
-            .filter(|e| {
-                !excluded_ids.contains(&e.activity.id)
-                    && e.track.is_some()
-                    && filters.applies_to(&e.activity)
+        activities.with(|activities| {
+            filters.with(|filters| {
+                excluded_ids.with(|excluded_ids| active_entries(activities, filters, excluded_ids))
             })
-            .cloned()
-            .collect::<Vec<_>>()
+        })
     });
 
     // Center on the first valid GPS coordinate across all uploaded activities
     // (regardless of `include_on_map`). Returns None when no activity has a
     // track with at least one valid point.
     let first_valid_track_center = move || {
-        activities.get().values().find_map(|entry| {
-            entry.track.as_ref().and_then(|track| {
-                track
-                    .points
-                    .iter()
-                    .find(|p| p.has_valid_coordinates())
-                    .map(|p| [p.longitude, p.latitude])
+        activities.with(|activities| {
+            activities.values().find_map(|entry| {
+                entry.track.as_ref().and_then(|track| {
+                    track
+                        .points
+                        .iter()
+                        .find(|p| p.has_valid_coordinates())
+                        .map(|p| [p.longitude, p.latitude])
+                })
             })
         })
     };
@@ -107,4 +97,31 @@ pub fn Home() -> impl IntoView {
             </footer>
         </main>
     }
+}
+
+fn filtered_activity_ids(
+    activities: &IndexMap<ActivityId, ActivityEntry>,
+    filters: &ActivityFilters,
+) -> IndexSet<ActivityId> {
+    activities
+        .iter()
+        .filter(|(_, entry)| filters.applies_to(&entry.activity))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+fn active_entries(
+    activities: &IndexMap<ActivityId, ActivityEntry>,
+    filters: &ActivityFilters,
+    excluded_ids: &IndexSet<ActivityId>,
+) -> Vec<ActivityEntry> {
+    activities
+        .values()
+        .filter(|e| {
+            !excluded_ids.contains(&e.activity.id)
+                && e.track.is_some()
+                && filters.applies_to(&e.activity)
+        })
+        .cloned()
+        .collect::<Vec<_>>()
 }
