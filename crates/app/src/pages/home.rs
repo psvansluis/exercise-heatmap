@@ -1,5 +1,6 @@
 use crate::components::{
     activity_table::ActivityTable,
+    filter_panel::FilterPanel,
     import_panel::{ActivityUpdate, ImportPanel},
     maplibre_map::MapLibreMap,
 };
@@ -55,6 +56,8 @@ pub fn Home() -> impl IntoView {
             </header>
 
             <ImportPanel on_activity_update=on_activity_update />
+
+            <FilterPanel activities=activities />
 
             <ActivityTable activities=activities />
 

@@ -465,6 +465,7 @@ dependencies = [
 name = "exercise-explorer"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "color",
  "console_error_panic_hook",
  "console_log",

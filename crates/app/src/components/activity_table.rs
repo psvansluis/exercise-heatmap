@@ -1,7 +1,11 @@
-use crate::format::{OptionDisplayExt, format_distance, format_duration};
+use crate::{
+    format::{OptionDisplayExt, format_distance, format_duration},
+    utils::event_input_element,
+};
 use exercise_domain::{Activity, ActivityEntry, ActivityId, ActivityType};
 use indexmap::IndexMap;
-use leptos::prelude::*;
+use leptos::{leptos_dom::logging::console_warn, prelude::*};
+use web_sys::Event;
 
 struct ActivityTableRow {
     id: ActivityId,
@@ -68,15 +72,7 @@ impl From<Activity> for ActivityTableRow {
 
 #[component]
 pub fn ActivityTable(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) -> impl IntoView {
-    let toggle_activity = move |id: ActivityId| {
-        activities.update(|items| {
-            if let Some(entry) = items.get_mut(&id) {
-                if entry.can_include_on_map() {
-                    entry.include_on_map = !entry.include_on_map;
-                }
-            }
-        });
-    };
+    provide_context(activities);
 
     view! {
         <Show when=move || !activities.get().is_empty()>
@@ -98,18 +94,19 @@ pub fn ActivityTable(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) 
                         {move || {
                             let map = activities.get();
                             map.values().map(ActivityTableRow::from).map(|row| {
-                                let id = row.id.clone();
+                                let id = row.id.0.clone();
                                 let aria_label = format!("Include {} on map", row.name);
                                 view! {
                                     <tr>
                                         <td class="activity-select-cell">
                                             <input
+                                                id=id
                                                 type="checkbox"
                                                 class="activity-map-checkbox"
                                                 prop:checked=row.include_on_map
                                                 disabled=!row.can_include_on_map
                                                 aria-label=aria_label
-                                                on:change=move |_| toggle_activity(id.clone())
+                                                on:change=toggle_activity
                                             />
                                         </td>
                                         <td>{row.name}</td>
@@ -131,6 +128,27 @@ pub fn ActivityTable(activities: RwSignal<IndexMap<ActivityId, ActivityEntry>>) 
             </p>
         </Show>
     }
+}
+
+fn toggle_activity(event: Event) {
+    let Some(input) = event_input_element(&event) else {
+        console_warn("No input element found for event");
+        return;
+    };
+
+    let Some(activities) = use_context::<RwSignal<IndexMap<ActivityId, ActivityEntry>>>() else {
+        console_warn("No activities context found");
+        return;
+    };
+    let id = ActivityId(input.id());
+    let new_state = input.checked();
+    activities.update(|activities| {
+        if let Some(entry) = activities.get_mut(&id) {
+            if entry.can_include_on_map() {
+                entry.include_on_map = new_state;
+            }
+        }
+    });
 }
 
 fn display_activity_type(activity_type: &ActivityType) -> String {

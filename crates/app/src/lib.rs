@@ -5,6 +5,7 @@ use leptos_router::{components::*, path};
 mod components;
 pub mod format;
 mod pages;
+pub(crate) mod utils;
 
 use crate::pages::home::Home;
 
