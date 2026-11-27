@@ -76,7 +76,7 @@ impl ActivityEntry {
         self.track.is_some()
     }
 
-    pub fn show_by_default(&self) -> bool {
+    pub fn is_completed(&self) -> bool {
         self.can_include_on_map()
             && (self.activity.elapsed_duration_seconds.is_some()
                 || self.activity.timer_duration_seconds.is_some())
@@ -135,7 +135,7 @@ mod tests {
         let activity = sample_activity(Some(1200.0), Some(1100.0));
         let entry = ActivityEntry::new(activity, None);
 
-        assert!(!entry.show_by_default());
+        assert!(!entry.is_completed());
         assert!(!entry.can_include_on_map());
     }
 
@@ -143,16 +143,16 @@ mod tests {
     fn activity_with_track_and_durations_defaults_to_on() {
         let activity_with_both = sample_activity(Some(1200.0), Some(1100.0));
         let entry_both = ActivityEntry::new(activity_with_both, Some(sample_track()));
-        assert!(entry_both.show_by_default());
+        assert!(entry_both.is_completed());
         assert!(entry_both.can_include_on_map());
 
         let activity_with_elapsed = sample_activity(Some(1200.0), None);
         let entry_elapsed = ActivityEntry::new(activity_with_elapsed, Some(sample_track()));
-        assert!(entry_elapsed.show_by_default());
+        assert!(entry_elapsed.is_completed());
 
         let activity_with_timer = sample_activity(None, Some(1100.0));
         let entry_timer = ActivityEntry::new(activity_with_timer, Some(sample_track()));
-        assert!(entry_timer.show_by_default());
+        assert!(entry_timer.is_completed());
     }
 
     #[test]
@@ -160,7 +160,7 @@ mod tests {
         let activity = sample_activity(None, None);
         let entry = ActivityEntry::new(activity, Some(sample_track()));
 
-        assert!(!entry.show_by_default());
+        assert!(!entry.is_completed());
         assert!(entry.can_include_on_map());
     }
 }

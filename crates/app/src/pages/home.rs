@@ -16,13 +16,25 @@ pub fn Home() -> impl IntoView {
     let activities = RwSignal::new(IndexMap::<ActivityId, ActivityEntry>::new());
     let (activities_read, _activities_write) = activities.split();
     let filters = RwSignal::new(ActivityFilters::default());
+    let excluded_ids: RwSignal<IndexSet<ActivityId>> = RwSignal::new(IndexSet::new());
 
     let on_activity_update = Callback::new(move |update| match update {
-        ActivityUpdate::Clear => activities.set(IndexMap::new()),
+        ActivityUpdate::Clear => {
+            activities.set(IndexMap::new());
+            filters.set(ActivityFilters::default());
+            excluded_ids.set(IndexSet::new());
+        }
         ActivityUpdate::Append(entry) => {
+            let activity_id = entry.activity.id.clone();
+            let show_by_default = !entry.is_completed();
             activities.update(|items| {
-                items.insert(entry.activity.id.clone(), entry);
+                items.insert(activity_id.clone(), entry);
             });
+            if show_by_default {
+                excluded_ids.update(|ids| {
+                    ids.insert(activity_id);
+                });
+            }
         }
     });
 
@@ -35,8 +47,6 @@ pub fn Home() -> impl IntoView {
             .map(|(id, _)| id.clone())
             .collect()
     });
-
-    let excluded_ids: RwSignal<IndexSet<ActivityId>> = RwSignal::new(IndexSet::new());
 
     // Entries whose tracks should be drawn on the map.
     let active_entries = Signal::derive(move || {

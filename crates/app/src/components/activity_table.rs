@@ -16,7 +16,6 @@ struct ActivityTableRow {
     elapsed_duration: String,
     timer_duration: String,
     status: String,
-    include_on_map: bool,
     can_include_on_map: bool,
 }
 
@@ -46,7 +45,6 @@ impl From<&ActivityEntry> for ActivityTableRow {
                 .timer_duration_seconds
                 .format_or_dash(format_duration),
             status: track_status.into(),
-            include_on_map: entry.show_by_default(),
             can_include_on_map: can_include,
         }
     }
@@ -108,7 +106,7 @@ pub fn ActivityTable(
                                                 id=id.0.clone()
                                                 type="checkbox"
                                                 class="activity-map-checkbox"
-                                                prop:checked=row.include_on_map
+                                                prop:checked={move || !excluded_ids.with(|ids| ids.contains(&id))}
                                                 disabled=!row.can_include_on_map
                                                 aria-label=format!("Include {} on map", row.name)
                                                 on:change={move |event| toggle_activity(event, &excluded_ids)}
