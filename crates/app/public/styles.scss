@@ -416,3 +416,29 @@ body {
     min-height: 360px;
   }
 }
+
+.multi-select {
+  position: relative;
+}
+.multi-select-trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+}
+.multi-select-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10; // invisible click-catcher
+}
+.multi-select-menu {
+  position: absolute;
+  z-index: 11; // above backdrop, below nothing
+  background: #fff;
+  cursor: pointer;
+
+  // background, border, list styling
+}
+li.selected {
+  font-weight: bold;
+}

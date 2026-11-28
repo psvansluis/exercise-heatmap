@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use chrono::Datelike;
 use chrono::{NaiveDate, Weekday};
 use exercise_domain::{Activity, ActivityType};
 
@@ -7,7 +8,7 @@ use exercise_domain::{Activity, ActivityType};
 pub struct ActivityFilters {
     min_date: Option<NaiveDate>,
     max_date: Option<NaiveDate>,
-    day_of_week: Option<Weekday>,
+    days_of_week: Option<HashSet<Weekday>>,
     activity_type: Option<HashSet<ActivityType>>,
     distance_meters: Option<f64>,
     elapsed_duration_seconds: Option<f64>,
@@ -23,9 +24,24 @@ impl ActivityFilters {
         self.max_date = date;
     }
 
+    pub fn days_of_week(&self) -> Option<&HashSet<Weekday>> {
+        self.days_of_week.as_ref()
+    }
+
+    pub fn set_day_of_week(&mut self, day: Weekday, included: bool) {
+        let days = self.days_of_week.get_or_insert_with(HashSet::new);
+        match included {
+            true => days.insert(day),
+            false => days.remove(&day),
+        };
+        if days.is_empty() {
+            self.days_of_week = None;
+        }
+    }
+
     pub fn applies_to(&self, activity: &Activity) -> bool {
         // When any date filter is active, undated activities are excluded.
-        if self.min_date.is_some() || self.max_date.is_some() {
+        if self.min_date.is_some() || self.max_date.is_some() || self.days_of_week.is_some() {
             let Some(started_at) = activity.started_at else {
                 return false;
             };
@@ -39,6 +55,12 @@ impl ActivityFilters {
 
             if let Some(max_date) = self.max_date {
                 if date > max_date {
+                    return false;
+                }
+            }
+
+            if let Some(days_of_week) = &self.days_of_week {
+                if !days_of_week.contains(&date.weekday()) {
                     return false;
                 }
             }

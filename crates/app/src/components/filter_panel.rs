@@ -1,22 +1,29 @@
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, Utc, Weekday};
 use exercise_domain::{ActivityEntry, ActivityId};
 use indexmap::IndexMap;
 
 use leptos::{
     IntoView,
     attr::global::{ClassAttribute, OnAttribute},
+    callback::Callback,
     component,
     reactive::{
         signal::{ReadSignal, RwSignal},
         traits::{Get, Update, With},
+        wrappers::read::Signal,
     },
     view,
 };
 
 use leptos::prelude::{ElementChild, GlobalAttributes, Memo, PropAttribute};
-use web_sys::Event;
+use wasm_bindgen::JsCast;
+use web_sys::{Event, HtmlOptionElement, HtmlSelectElement};
 
-use crate::{filter::ActivityFilters, utils::event_input_element};
+use crate::{
+    components::multiselect::MultiSelect,
+    filter::ActivityFilters,
+    utils::{event_element, event_input_element},
+};
 
 #[component]
 pub fn FilterPanel(
@@ -48,6 +55,7 @@ pub fn FilterPanel(
                     date_range=date_range
                     filters=filters
                 />
+                <WeekdayInput filters=filters />
             </div>
         </section>
     }
@@ -119,4 +127,31 @@ fn DateFilterInput(
 
 fn format_activity_date(date: Option<DateTime<Utc>>) -> Option<String> {
     date.map(|date| date.format("%Y-%m-%d").to_string())
+}
+
+const WEEKDAYS: [Weekday; 7] = {
+    use chrono::Weekday::*;
+    [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+};
+
+#[component]
+fn WeekdayInput(filters: RwSignal<ActivityFilters>) -> impl IntoView {
+    let weekday_options = WEEKDAYS.map(|day| (day, day.to_string())).to_vec();
+    let selected_weekdays = Signal::derive(move || {
+        filters.with(|f| {
+            f.days_of_week()
+                .map_or_else(Vec::new, |days| days.iter().copied().collect())
+        })
+    });
+    let on_toggle_weekday = Callback::new(move |(day, included): (Weekday, bool)| {
+        filters.update(|f| f.set_day_of_week(day, included));
+    });
+    view! {
+        <MultiSelect
+            placeholder = "Select days of the week"
+            options = weekday_options
+            selected = selected_weekdays
+            on_toggle = on_toggle_weekday
+        />
+    }
 }
