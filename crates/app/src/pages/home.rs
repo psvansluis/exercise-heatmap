@@ -53,23 +53,6 @@ pub fn Home() -> impl IntoView {
         })
     });
 
-    // Center on the first valid GPS coordinate across all uploaded activities
-    // (regardless of `include_on_map`). Returns None when no activity has a
-    // track with at least one valid point.
-    let first_valid_track_center = move || {
-        activities.with(|activities| {
-            activities.values().find_map(|entry| {
-                entry.track.as_ref().and_then(|track| {
-                    track
-                        .points
-                        .iter()
-                        .find(|p| p.has_valid_coordinates())
-                        .map(|p| [p.longitude, p.latitude])
-                })
-            })
-        })
-    };
-
     view! {
         <main class="page-shell">
             <header class="hero">
@@ -82,15 +65,10 @@ pub fn Home() -> impl IntoView {
 
             <ImportPanel on_activity_update=on_activity_update />
 
-            <FilterPanel activities=activities_read filters=filters />
-
-            <ActivityTable activities=activities_read filtered_ids=filtered_ids included=included />
-
-            <Show when=move || first_valid_track_center().is_some()>
-                {move || {
-                    let center = first_valid_track_center().unwrap_or([4.895, 52.37]);
-                    view! { <MapLibreMap center=center active_entries=active_entries /> }
-                }}
+            <Show when=move || !activities_read.with(|v| v.is_empty())>
+                <FilterPanel activities=activities_read filters=filters />
+                <ActivityTable activities=activities_read filtered_ids=filtered_ids included=included />
+                <MapWrapper active_entries=active_entries />
             </Show>
 
             <footer class="page-footer">
@@ -98,6 +76,50 @@ pub fn Home() -> impl IntoView {
             </footer>
         </main>
     }
+}
+
+#[component]
+fn MapWrapper(active_entries: Signal<Vec<ActivityEntry>>) -> impl IntoView {
+    // The first usable map center among the active entries, if any.
+    let map_center = Memo::new(move |_| active_entries.with(|entries| first_map_center(entries)));
+
+    view! {
+        <Show
+            when=move || map_center.get().is_some()
+            fallback=move || {
+                view! {
+                    <div class="no-map-message">
+                        <h2>"No activities to show on the map."</h2>
+                        <p>"Check the filters or include some activities in the table above."</p>
+                    </div>
+                }
+            }
+        >
+            {move || {
+                // Untracked: the map must survive changes to the entries (it
+                // reacts to them through its own prop). Show only re-creates
+                // this closure when `when` flips, and that is the only moment
+                // the center should be re-snapshotted.
+                let center = map_center
+                    .get_untracked()
+                    .expect("Show's `when` guarantees a center exists");
+                view! { <MapLibreMap center=center active_entries=active_entries /> }
+            }}
+        </Show>
+    }
+}
+
+/// The first usable map center among the active entries, if any.
+fn first_map_center(entries: &[ActivityEntry]) -> Option<[f64; 2]> {
+    entries.iter().find_map(|entry| {
+        entry.track.as_ref().and_then(|track| {
+            track
+                .points
+                .iter()
+                .find(|p| p.has_valid_coordinates())
+                .map(|p| [p.longitude, p.latitude])
+        })
+    })
 }
 
 fn filtered_activity_ids(

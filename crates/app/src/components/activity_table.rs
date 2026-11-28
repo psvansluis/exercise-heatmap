@@ -66,39 +66,37 @@ pub fn ActivityTable(
     });
 
     view! {
-        <Show when=move || !activities.with(|activities| activities.is_empty()) >
-            <div class="activity-table-scroll" role="region" aria-label="Imported activity results" tabindex="0">
-                <table class="activity-table">
-                    <thead>
-                        <tr>
-                            <th scope="col" class="activity-select-col">"Map"</th>
-                            <th scope="col">"Filter"</th>
-                            <th scope="col">"Activity name"</th>
-                            <th scope="col">"Timestamp"</th>
-                            <th scope="col">"Activity type"</th>
-                            <th scope="col">"Distance"</th>
-                            <th scope="col">"Elapsed time"</th>
-                            <th scope="col">"Timer time"</th>
-                            <th scope="col">"Track"</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {move || {
-                            activities.with(|activities| {
-                                included.with(|included| {
-                                    activity_rows(
-                                        activities,
-                                        included,
-                                        filtered_ids,
-                                        on_toggle,
-                                    )
-                                })
+        <div class="activity-table-scroll" role="region" aria-label="Imported activity results" tabindex="0">
+            <table class="activity-table">
+                <thead>
+                    <tr>
+                        <th scope="col" class="activity-select-col">"Map"</th>
+                        <th scope="col">"Filter"</th>
+                        <th scope="col">"Activity name"</th>
+                        <th scope="col">"Timestamp"</th>
+                        <th scope="col">"Activity type"</th>
+                        <th scope="col">"Distance"</th>
+                        <th scope="col">"Elapsed time"</th>
+                        <th scope="col">"Timer time"</th>
+                        <th scope="col">"Track"</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {move || {
+                        activities.with(|activities| {
+                            included.with(|included| {
+                                activity_rows(
+                                    activities,
+                                    included,
+                                    filtered_ids,
+                                    on_toggle,
+                                )
                             })
-                        }}
-                    </tbody>
-                </table>
-            </div>
-        </Show>
+                        })
+                    }}
+                </tbody>
+            </table>
+        </div>
     }
 }
 
