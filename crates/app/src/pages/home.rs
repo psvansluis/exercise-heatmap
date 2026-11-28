@@ -6,6 +6,7 @@ use crate::{
         maplibre_map::MapLibreMap,
     },
     filter::ActivityFilters,
+    selection::{IncludedMap, is_included},
 };
 use exercise_domain::{ActivityEntry, ActivityId};
 use indexmap::{IndexMap, IndexSet};
@@ -16,25 +17,25 @@ pub fn Home() -> impl IntoView {
     let activities = RwSignal::new(IndexMap::<ActivityId, ActivityEntry>::new());
     let (activities_read, _activities_write) = activities.split();
     let filters = RwSignal::new(ActivityFilters::default());
-    let excluded_ids: RwSignal<IndexSet<ActivityId>> = RwSignal::new(IndexSet::new());
+    // Write sites are documented on `IncludedMap`.
+    let included: RwSignal<IncludedMap> = RwSignal::new(IndexMap::new());
 
     let on_activity_update = Callback::new(move |update| match update {
         ActivityUpdate::Clear => {
             activities.set(IndexMap::new());
             filters.set(ActivityFilters::default());
-            excluded_ids.set(IndexSet::new());
+            included.set(IndexMap::new());
         }
         ActivityUpdate::Append(entry) => {
             let activity_id = entry.activity.id.clone();
-            let hide_by_default = !entry.is_completed();
+            let show_by_default = entry.is_completed();
             activities.update(|items| {
                 items.insert(activity_id.clone(), entry);
             });
-            if hide_by_default {
-                excluded_ids.update(|ids| {
-                    ids.insert(activity_id);
-                });
-            }
+            included.update(|map| {
+                // Seed the default on first sight only; user choices survive re-imports.
+                map.entry(activity_id).or_insert(show_by_default);
+            });
         }
     });
 
@@ -47,7 +48,7 @@ pub fn Home() -> impl IntoView {
     let active_entries = Signal::derive(move || {
         activities.with(|activities| {
             filters.with(|filters| {
-                excluded_ids.with(|excluded_ids| active_entries(activities, filters, excluded_ids))
+                included.with(|included| active_entries(activities, filters, included))
             })
         })
     });
@@ -83,7 +84,7 @@ pub fn Home() -> impl IntoView {
 
             <FilterPanel activities=activities_read filters=filters />
 
-            <ActivityTable activities=activities_read filtered_ids=filtered_ids excluded_ids=excluded_ids />
+            <ActivityTable activities=activities_read filtered_ids=filtered_ids included=included />
 
             <Show when=move || first_valid_track_center().is_some()>
                 {move || {
@@ -113,12 +114,12 @@ fn filtered_activity_ids(
 fn active_entries(
     activities: &IndexMap<ActivityId, ActivityEntry>,
     filters: &ActivityFilters,
-    excluded_ids: &IndexSet<ActivityId>,
+    included: &IncludedMap,
 ) -> Vec<ActivityEntry> {
     activities
         .values()
         .filter(|e| {
-            !excluded_ids.contains(&e.activity.id)
+            is_included(included, &e.activity.id)
                 && e.track.is_some()
                 && filters.applies_to(&e.activity)
         })

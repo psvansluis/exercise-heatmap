@@ -1,8 +1,9 @@
 use crate::{
     format::{OptionDisplayExt, format_distance, format_duration},
+    selection::{IncludedMap, is_included},
     utils::event_input_element,
 };
-use exercise_domain::{Activity, ActivityEntry, ActivityId, ActivityType};
+use exercise_domain::{ActivityEntry, ActivityId, ActivityType};
 use indexmap::{IndexMap, IndexSet};
 use leptos::{leptos_dom::logging::console_warn, prelude::*};
 use web_sys::Event;
@@ -16,11 +17,14 @@ struct ActivityTableRow {
     elapsed_duration: String,
     timer_duration: String,
     status: String,
+    /// Current checkbox state, as read from the `included` signal.
+    included: bool,
     can_include_on_map: bool,
 }
 
-impl From<&ActivityEntry> for ActivityTableRow {
-    fn from(entry: &ActivityEntry) -> Self {
+impl ActivityTableRow {
+    /// Presentation row for an entry together with its current checkbox state.
+    fn new(entry: &ActivityEntry, included: bool) -> Self {
         let can_include = entry.can_include_on_map();
         let track_status = if can_include {
             "Track available"
@@ -45,33 +49,16 @@ impl From<&ActivityEntry> for ActivityTableRow {
                 .timer_duration_seconds
                 .format_or_dash(format_duration),
             status: track_status.into(),
+            included,
             can_include_on_map: can_include,
         }
-    }
-}
-
-impl From<ActivityEntry> for ActivityTableRow {
-    fn from(entry: ActivityEntry) -> Self {
-        Self::from(&entry)
-    }
-}
-
-impl From<&Activity> for ActivityTableRow {
-    fn from(activity: &Activity) -> Self {
-        Self::from(&ActivityEntry::new(activity.clone(), None))
-    }
-}
-
-impl From<Activity> for ActivityTableRow {
-    fn from(activity: Activity) -> Self {
-        Self::from(&activity)
     }
 }
 
 #[component]
 pub fn ActivityTable(
     activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
-    excluded_ids: RwSignal<IndexSet<ActivityId>>,
+    included: RwSignal<IncludedMap>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
     view! {
@@ -94,18 +81,25 @@ pub fn ActivityTable(
                     <tbody>
                         {move || {
                             activities.with(|map| {
-                                map.values()
-                                    .map(ActivityTableRow::from)
-                                    .map(|row| {
-                                        view! {
-                                            <ActivityRow
-                                                row=row
-                                                excluded_ids=excluded_ids
-                                                filtered_ids=filtered_ids
-                                            />
-                                        }
-                                    })
-                                    .collect_view()
+                                included.with(|included_map| {
+                                    map.values()
+                                        .map(|entry| {
+                                            ActivityTableRow::new(
+                                                entry,
+                                                is_included(included_map, &entry.activity.id),
+                                            )
+                                        })
+                                        .map(|row| {
+                                            view! {
+                                                <ActivityRow
+                                                    row=row
+                                                    included=included
+                                                    filtered_ids=filtered_ids
+                                                />
+                                            }
+                                        })
+                                        .collect_view()
+                                })
                             })
                         }}
                     </tbody>
@@ -115,13 +109,14 @@ pub fn ActivityTable(
     }
 }
 
-/// A single table row. All values are static per render; the checkbox and the
-/// filter indicator carry their own reactive closures so they update without
-/// re-rendering the rest of the table.
+/// A single table row. All values are static per render; the filter indicator
+/// carries its own reactive closure so filter changes update it without
+/// re-rendering the rest of the table. The checkbox is likewise rebuilt by the
+/// parent whenever the `included` signal changes.
 #[component]
 fn ActivityRow(
     row: ActivityTableRow,
-    excluded_ids: RwSignal<IndexSet<ActivityId>>,
+    included: RwSignal<IndexMap<ActivityId, bool>>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
     let id = row.id;
@@ -135,10 +130,10 @@ fn ActivityRow(
                     id=id.0.clone()
                     type="checkbox"
                     class="activity-map-checkbox"
-                    prop:checked=move || !excluded_ids.with(|ids| ids.contains(&id))
+                    prop:checked=row.included
                     disabled=!row.can_include_on_map
                     aria-label=aria_label
-                    on:change=move |event| toggle_activity(event, &excluded_ids)
+                    on:change=move |event| toggle_activity(event, &included)
                 />
             </td>
             <td>{move || {
@@ -159,20 +154,16 @@ fn ActivityRow(
     }
 }
 
-fn toggle_activity(event: Event, excluded_ids: &RwSignal<IndexSet<ActivityId>>) {
+fn toggle_activity(event: Event, included: &RwSignal<IncludedMap>) {
     let Some(input) = event_input_element(&event) else {
         console_warn("No input element found for event");
         return;
     };
 
     let id = ActivityId(input.id());
-    let activity_checked = input.checked();
-    excluded_ids.update(|ids| {
-        if activity_checked {
-            ids.shift_remove(&id);
-        } else {
-            ids.insert(id);
-        }
+    let checked = input.checked();
+    included.update(|map| {
+        map.insert(id, checked);
     });
 }
 
