@@ -5,7 +5,7 @@ use crate::{
 };
 use exercise_domain::{ActivityEntry, ActivityId, ActivityType};
 use indexmap::{IndexMap, IndexSet};
-use leptos::{leptos_dom::logging::console_warn, prelude::*};
+use leptos::prelude::*;
 use web_sys::Event;
 
 struct ActivityTableRow {
@@ -17,14 +17,12 @@ struct ActivityTableRow {
     elapsed_duration: String,
     timer_duration: String,
     status: String,
-    /// Current checkbox state, as read from the `included` signal.
-    included: bool,
     can_include_on_map: bool,
 }
 
 impl ActivityTableRow {
-    /// Presentation row for an entry together with its current checkbox state.
-    fn new(entry: &ActivityEntry, included: bool) -> Self {
+    /// Presentation row for an entry, with all domain values pre-formatted.
+    fn new(entry: &ActivityEntry) -> Self {
         let can_include = entry.can_include_on_map();
         let track_status = if can_include {
             "Track available"
@@ -49,7 +47,6 @@ impl ActivityTableRow {
                 .timer_duration_seconds
                 .format_or_dash(format_duration),
             status: track_status.into(),
-            included,
             can_include_on_map: can_include,
         }
     }
@@ -61,6 +58,13 @@ pub fn ActivityTable(
     included: RwSignal<IncludedMap>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
+    // One write-site for `included`, fed by row checkbox events.
+    let on_toggle = Callback::new(move |(id, checked): (ActivityId, bool)| {
+        included.update(|map| {
+            map.insert(id, checked);
+        });
+    });
+
     view! {
         <Show when=move || !activities.with(|activities| activities.is_empty()) >
             <div class="activity-table-scroll" role="region" aria-label="Imported activity results" tabindex="0">
@@ -68,7 +72,7 @@ pub fn ActivityTable(
                     <thead>
                         <tr>
                             <th scope="col" class="activity-select-col">"Map"</th>
-                            <th scope="col">"Passes filters"</th>
+                            <th scope="col">"Filter"</th>
                             <th scope="col">"Activity name"</th>
                             <th scope="col">"Timestamp"</th>
                             <th scope="col">"Activity type"</th>
@@ -80,25 +84,14 @@ pub fn ActivityTable(
                     </thead>
                     <tbody>
                         {move || {
-                            activities.with(|map| {
-                                included.with(|included_map| {
-                                    map.values()
-                                        .map(|entry| {
-                                            ActivityTableRow::new(
-                                                entry,
-                                                is_included(included_map, &entry.activity.id),
-                                            )
-                                        })
-                                        .map(|row| {
-                                            view! {
-                                                <ActivityRow
-                                                    row=row
-                                                    included=included
-                                                    filtered_ids=filtered_ids
-                                                />
-                                            }
-                                        })
-                                        .collect_view()
+                            activities.with(|activities| {
+                                included.with(|included| {
+                                    activity_rows(
+                                        activities,
+                                        included,
+                                        filtered_ids,
+                                        on_toggle,
+                                    )
                                 })
                             })
                         }}
@@ -109,40 +102,67 @@ pub fn ActivityTable(
     }
 }
 
+fn activity_rows(
+    activities: &IndexMap<ActivityId, ActivityEntry>,
+    included: &IncludedMap,
+    filtered_ids: Memo<IndexSet<ActivityId>>,
+    on_toggle: Callback<(ActivityId, bool)>,
+) -> impl IntoView + use<> {
+    activities
+        .values()
+        .map(|entry| {
+            view! {
+                <ActivityRow
+                    row=ActivityTableRow::new(entry)
+                    included=is_included(included, &entry.activity.id)
+                    on_toggle=on_toggle
+                    filtered_ids=filtered_ids
+                />
+            }
+        })
+        .collect_view()
+}
+
 /// A single table row. All values are static per render; the filter indicator
 /// carries its own reactive closure so filter changes update it without
 /// re-rendering the rest of the table. The checkbox is likewise rebuilt by the
-/// parent whenever the `included` signal changes.
+/// parent whenever the `included` signal changes. The row never touches
+/// signals directly: it reports toggles through `on_toggle`.
 #[component]
 fn ActivityRow(
     row: ActivityTableRow,
-    included: RwSignal<IndexMap<ActivityId, bool>>,
+    included: bool,
+    on_toggle: Callback<(ActivityId, bool)>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
     let id = row.id;
+    let element_id = id.0.clone();
     let passes_filters_id = id.clone();
     let aria_label = format!("Include {} on map", row.name);
+    let on_change = move |event: Event| {
+        if let Some(checked) = event_checked(&event) {
+            on_toggle.run((id.clone(), checked));
+        }
+    };
+    let filtered_label = move || match filtered_ids.with(|ids| ids.contains(&passes_filters_id)) {
+        true => "✓",
+        false => "✗",
+    };
 
     view! {
         <tr>
             <td class="activity-select-cell">
                 <input
-                    id=id.0.clone()
+                    id=element_id
                     type="checkbox"
                     class="activity-map-checkbox"
-                    prop:checked=row.included
+                    prop:checked=included
                     disabled=!row.can_include_on_map
                     aria-label=aria_label
-                    on:change=move |event| toggle_activity(event, &included)
+                    on:change=on_change
                 />
             </td>
-            <td>{move || {
-                if filtered_ids.with(|ids| ids.contains(&passes_filters_id)) {
-                    "✓"
-                } else {
-                    ""
-                }
-            }}</td>
+            <td>{filtered_label}</td>
             <td>{row.name}</td>
             <td>{row.timestamp}</td>
             <td>{row.activity_type}</td>
@@ -154,17 +174,10 @@ fn ActivityRow(
     }
 }
 
-fn toggle_activity(event: Event, included: &RwSignal<IncludedMap>) {
-    let Some(input) = event_input_element(&event) else {
-        console_warn("No input element found for event");
-        return;
-    };
-
-    let id = ActivityId(input.id());
-    let checked = input.checked();
-    included.update(|map| {
-        map.insert(id, checked);
-    });
+/// Checkbox state after a change event, or `None` if the event target was not
+/// an input element.
+fn event_checked(event: &Event) -> Option<bool> {
+    event_input_element(event).map(|input| input.checked())
 }
 
 fn display_activity_type(activity_type: &ActivityType) -> String {
