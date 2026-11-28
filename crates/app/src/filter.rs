@@ -2,14 +2,14 @@ use std::collections::HashSet;
 
 use chrono::Datelike;
 use chrono::{NaiveDate, Weekday};
-use exercise_domain::{Activity, ActivityType};
+use exercise_domain::{Activity, ActivityCategory};
 
 #[derive(Clone, Debug, Default)]
 pub struct ActivityFilters {
     min_date: Option<NaiveDate>,
     max_date: Option<NaiveDate>,
     days_of_week: Option<HashSet<Weekday>>,
-    activity_type: Option<HashSet<ActivityType>>,
+    activity_type: Option<HashSet<ActivityCategory>>,
     distance_meters: Option<f64>,
     elapsed_duration_seconds: Option<f64>,
     timer_duration_seconds: Option<f64>,
@@ -36,6 +36,21 @@ impl ActivityFilters {
         };
         if days.is_empty() {
             self.days_of_week = None;
+        }
+    }
+
+    pub fn activity_type(&self) -> Option<&HashSet<ActivityCategory>> {
+        self.activity_type.as_ref()
+    }
+
+    pub fn set_activity_type(&mut self, category: ActivityCategory, included: bool) {
+        let categories = self.activity_type.get_or_insert_with(HashSet::new);
+        match included {
+            true => categories.insert(category),
+            false => categories.remove(&category),
+        };
+        if categories.is_empty() {
+            self.activity_type = None;
         }
     }
 
@@ -66,7 +81,13 @@ impl ActivityFilters {
             }
         }
 
-        // Additional filters can be applied here (activity_type, distance, etc.)
+        if let Some(categories) = &self.activity_type {
+            if !categories.contains(&activity.activity_type.category()) {
+                return false;
+            }
+        }
+
+        // Additional filters can be applied here (distance, etc.)
 
         true
     }
@@ -78,8 +99,8 @@ mod tests {
     use super::*;
     use chrono::NaiveDate;
 
-    use chrono::{TimeZone, Utc};
-    use exercise_domain::{Activity, ActivityId, ActivitySource};
+    use chrono::{DateTime, TimeZone, Utc};
+    use exercise_domain::{Activity, ActivityId, ActivitySource, ActivityType};
 
     use crate::filter::ActivityFilters;
 
@@ -114,5 +135,49 @@ mod tests {
         assert!(filters.applies_to(&activity_within_range));
         assert!(!filters.applies_to(&activity_outside_range));
         assert!(!filters.applies_to(&undated_activity));
+    }
+
+    fn activity_with(activity_type: ActivityType, started_at: Option<DateTime<Utc>>) -> Activity {
+        Activity {
+            id: ActivityId("test".into()),
+            source: ActivitySource::ImportedFile,
+            source_id: None,
+            name: None,
+            activity_type,
+            started_at,
+            elapsed_duration_seconds: None,
+            timer_duration_seconds: None,
+            distance_meters: None,
+            bounds: None,
+        }
+    }
+
+    #[test]
+    fn test_activity_type_filtering() {
+        let mut filters = ActivityFilters::default();
+        filters.set_activity_type(ActivityCategory::Run, true);
+
+        let [run_activity, ride_activity, yoga_activity, undated_run_activity] = [
+            activity_with(ActivityType::Run, Utc.with_ymd_and_hms(2023, 6, 15, 0, 0, 0).single()),
+            activity_with(ActivityType::Ride, Utc.with_ymd_and_hms(2023, 6, 15, 0, 0, 0).single()),
+            activity_with(ActivityType::Other("Yoga".into()), None),
+            activity_with(ActivityType::Run, None),
+        ];
+
+        assert!(filters.applies_to(&run_activity));
+        assert!(!filters.applies_to(&ride_activity));
+        // Other(_) values are their own category and are excluded unless Other is selected.
+        assert!(!filters.applies_to(&yoga_activity));
+        // The type filter does not exclude undated activities; only date filters do.
+        assert!(filters.applies_to(&undated_run_activity));
+
+        // Selecting Other admits every Other(_) value, regardless of its label.
+        filters.set_activity_type(ActivityCategory::Other, true);
+        assert!(filters.applies_to(&yoga_activity));
+
+        // Toggling the last selected category off resets the filter to inactive.
+        filters.set_activity_type(ActivityCategory::Run, false);
+        filters.set_activity_type(ActivityCategory::Other, false);
+        assert!(filters.applies_to(&ride_activity));
     }
 }

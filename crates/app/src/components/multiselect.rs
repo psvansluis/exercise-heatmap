@@ -21,7 +21,7 @@ pub fn MultiSelect<T>(
     on_toggle: Callback<(T, bool)>,
 ) -> impl IntoView
 where
-    T: Copy + PartialEq + Send + Sync + 'static,
+    T: Clone + PartialEq + Send + Sync + 'static,
 {
     let open = RwSignal::new(false);
     let display_options = options.clone();
@@ -59,11 +59,12 @@ where
                 <div class="multi-select-backdrop" on:click=move |_| open.set(false) />
                 <ul class="multi-select-menu" role="listbox">
                     {display_options.iter().map(|(value, label)| {
-                        let value = *value;
-                        let is_selected = Signal::derive(move || selected.get().contains(&value));
+                        let selected_value = value.clone();
+                        let is_selected =
+                            Signal::derive(move || selected.get().contains(&selected_value));
                         view! {
                             <MultiSelectOption
-                                value=value
+                                value=value.clone()
                                 label=label.clone()
                                 selected=is_selected
                                 on_toggle=on_toggle
@@ -84,11 +85,11 @@ fn MultiSelectOption<T>(
     on_toggle: Callback<(T, bool)>,
 ) -> impl IntoView
 where
-    T: Copy + PartialEq + Send + Sync + 'static,
+    T: Clone + PartialEq + Send + Sync + 'static,
 {
     let on_click = move |_| {
         let now_included = !selected.get_untracked();
-        on_toggle.run((value, now_included));
+        on_toggle.run((value.clone(), now_included));
     };
     view! {
         <li role="option" class:selected=selected on:click=on_click>{label}</li>

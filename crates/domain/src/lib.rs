@@ -26,6 +26,31 @@ pub enum ActivityType {
     Other(String),
 }
 
+/// Coarse activity kind for grouping and filtering. All `ActivityType::Other`
+/// values, however their provider labels them, collapse into one category.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ActivityCategory {
+    Run,
+    Walk,
+    Hike,
+    Ride,
+    Swim,
+    Other,
+}
+
+impl ActivityType {
+    pub fn category(&self) -> ActivityCategory {
+        match self {
+            ActivityType::Run => ActivityCategory::Run,
+            ActivityType::Walk => ActivityCategory::Walk,
+            ActivityType::Hike => ActivityCategory::Hike,
+            ActivityType::Ride => ActivityCategory::Ride,
+            ActivityType::Swim => ActivityCategory::Swim,
+            ActivityType::Other(_) => ActivityCategory::Other,
+        }
+    }
+}
+
 /// Geographic bounds in latitude/longitude degrees.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BoundingBox {
