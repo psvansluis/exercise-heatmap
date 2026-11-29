@@ -7,8 +7,7 @@ use exercise_domain::{Activity, ActivityCategory, Bounds};
 
 #[derive(Clone, Debug, Default)]
 pub struct ActivityFilters {
-    min_date: Option<NaiveDate>,
-    max_date: Option<NaiveDate>,
+    date: Bounds<NaiveDate>,
     days_of_week: Option<HashSet<Weekday>>,
     activity_type: Option<HashSet<ActivityCategory>>,
     distance_meters: Bounds<f64>,
@@ -16,12 +15,16 @@ pub struct ActivityFilters {
 }
 
 impl ActivityFilters {
+    pub fn date(&self) -> Bounds<NaiveDate> {
+        self.date
+    }
+
     pub fn set_min_date(&mut self, date: Option<NaiveDate>) {
-        self.min_date = date;
+        self.date.min = date;
     }
 
     pub fn set_max_date(&mut self, date: Option<NaiveDate>) {
-        self.max_date = date;
+        self.date.max = date;
     }
 
     pub fn days_of_week(&self) -> Option<&HashSet<Weekday>> {
@@ -57,29 +60,19 @@ impl ActivityFilters {
     }
 
     pub fn applies_to(&self, activity: &Activity) -> bool {
-        // When any date filter is active, undated activities are excluded.
-        if self.min_date.is_some() || self.max_date.is_some() || self.days_of_week.is_some() {
-            let Some(started_at) = activity.started_at else {
+        let started_date = activity.started_at.map(|started| started.date_naive());
+
+        // Active date filters exclude undated activities.
+        if !self.date.admits(&started_date) {
+            return false;
+        }
+
+        if let Some(days_of_week) = &self.days_of_week {
+            let Some(date) = started_date else {
                 return false;
             };
-            let date = started_at.date_naive();
-
-            if let Some(min_date) = self.min_date {
-                if date < min_date {
-                    return false;
-                }
-            }
-
-            if let Some(max_date) = self.max_date {
-                if date > max_date {
-                    return false;
-                }
-            }
-
-            if let Some(days_of_week) = &self.days_of_week {
-                if !days_of_week.contains(&date.weekday()) {
-                    return false;
-                }
+            if !days_of_week.contains(&date.weekday()) {
+                return false;
             }
         }
 
@@ -89,13 +82,15 @@ impl ActivityFilters {
             }
         }
 
-        // Range filters exclude activities lacking the filtered property,
-        // mirroring how date filters exclude undated activities.
+        // Range filters exclude activities lacking the filtered property.
         if !self.distance_meters.admits(&activity.distance_meters) {
             return false;
         }
 
-        if !self.timer_duration_seconds.admits(&activity.timer_duration_seconds) {
+        if !self
+            .timer_duration_seconds
+            .admits(&activity.timer_duration_seconds)
+        {
             return false;
         }
 
