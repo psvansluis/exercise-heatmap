@@ -1,5 +1,7 @@
 //! Formatting helpers and display extension traits for UI presentation.
 
+use chrono::NaiveDate;
+
 /// Standard em dash used across the application to represent absent or empty data.
 pub const EMPTY_DASH: &str = "—";
 
@@ -53,6 +55,10 @@ pub fn format_duration(seconds: f64) -> String {
     } else {
         format!("{minutes}:{remainder:02}")
     }
+}
+
+pub fn format_date(date: NaiveDate) -> String {
+    date.format("%d %b %Y").to_string()
 }
 
 #[cfg(test)]

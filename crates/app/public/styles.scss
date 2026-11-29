@@ -504,3 +504,11 @@ li.selected {
   cursor: grab;
   touch-action: none; // not inherited: the touch starts on the button, not the track
 }
+
+.date-picker-anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

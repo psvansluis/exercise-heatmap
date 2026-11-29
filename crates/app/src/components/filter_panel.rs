@@ -1,4 +1,4 @@
-use chrono::{DateTime, NaiveDate, Utc, Weekday};
+use chrono::{NaiveDate, Weekday};
 use exercise_domain::{Activity, ActivityCategory, ActivityEntry, ActivityId, Bounds};
 use indexmap::IndexMap;
 
@@ -7,22 +7,25 @@ use leptos::{
     attr::global::{ClassAttribute, OnAttribute},
     callback::Callback,
     component,
+    html::Input,
+    prelude::{ElementChild, Memo},
     reactive::{
         signal::{ReadSignal, RwSignal},
-        traits::{Get, Update, With},
+        traits::{GetUntracked, Set, Update, With},
         wrappers::read::Signal,
     },
+    tachys::{html::node_ref::NodeRefAttribute, reactive_graph::node_ref::NodeRef},
     view,
 };
-
-use leptos::prelude::{ElementChild, GlobalAttributes, Memo, PropAttribute};
 use web_sys::{Event, HtmlInputElement};
 
 use crate::{
-    components::multiselect::MultiSelect,
-    components::range_slider::RangeSlider,
+    components::{
+        multiselect::MultiSelect,
+        range_slider::{RangeSlider, SliderEnd},
+    },
     filter::ActivityFilters,
-    format::{format_distance, format_duration},
+    format::{format_date, format_distance, format_duration},
     utils::event_element,
 };
 
@@ -31,14 +34,21 @@ pub fn FilterPanel(
     activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
     filters: RwSignal<ActivityFilters>,
 ) -> impl IntoView {
-    let date_range =
-        Memo::new(move |_old_value| activities.with(|activities| DateRange::new(activities)));
+    let date_bounds = Memo::new(move |_| {
+        activities.with(|activities| {
+            observed_bounds(activities, |activity| {
+                activity.started_at.map(|d| d.date_naive())
+            })
+        })
+    });
     let distance_bounds = Memo::new(move |_| {
-        activities.with(|activities| observed_bounds(activities, |activity| activity.distance_meters))
+        activities
+            .with(|activities| observed_bounds(activities, |activity| activity.distance_meters))
     });
     let timer_bounds = Memo::new(move |_| {
-        activities
-            .with(|activities| observed_bounds(activities, |activity| activity.timer_duration_seconds))
+        activities.with(|activities| {
+            observed_bounds(activities, |activity| activity.timer_duration_seconds)
+        })
     });
 
     view! {
@@ -47,22 +57,7 @@ pub fn FilterPanel(
                 <h2>"Filters"</h2>
             </div>
             <div class="filter-controls">
-                <DateFilterInput
-                    label="Start date"
-                    input_id="start-date"
-                    initial_date_fn=DateRange::min
-                    set_filter_fn=ActivityFilters::set_min_date
-                    date_range=date_range
-                    filters=filters
-                />
-                <DateFilterInput
-                    label="End date"
-                    input_id="end-date"
-                    initial_date_fn=DateRange::max
-                    set_filter_fn=ActivityFilters::set_max_date
-                    date_range=date_range
-                    filters=filters
-                />
+                <DateRangeFilter label="Date" bounds=date_bounds filters=filters />
                 <WeekdayInput filters=filters />
                 <ActivityTypeInput filters=filters />
                 <NumericRangeFilter
@@ -86,72 +81,75 @@ pub fn FilterPanel(
     }
 }
 
-/// The earliest and latest activity dates, derived once from the activities signal.
-///
-/// Memo values must implement `PartialEq` so Leptos can skip propagation when
-/// nothing changed.
-#[derive(Clone, Copy, PartialEq)]
-struct DateRange {
-    min: Option<DateTime<Utc>>,
-    max: Option<DateTime<Utc>>,
-}
-
-impl DateRange {
-    fn new(activities: &IndexMap<ActivityId, ActivityEntry>) -> Self {
-        let started = || {
-            activities
-                .values()
-                .filter_map(|entry| entry.activity.started_at)
-        };
-        Self {
-            min: started().min(),
-            max: started().max(),
-        }
-    }
-
-    fn min(&self) -> Option<DateTime<Utc>> {
-        self.min
-    }
-
-    fn max(&self) -> Option<DateTime<Utc>> {
-        self.max
-    }
-}
-
 #[component]
-fn DateFilterInput(
+fn DateRangeFilter(
     label: &'static str,
-    input_id: &'static str,
-    initial_date_fn: fn(&DateRange) -> Option<DateTime<Utc>>,
-    set_filter_fn: fn(&mut ActivityFilters, Option<NaiveDate>),
-    date_range: Memo<DateRange>,
+    bounds: Memo<Bounds<NaiveDate>>,
     filters: RwSignal<ActivityFilters>,
 ) -> impl IntoView {
-    let value = move || format_activity_date(initial_date_fn(&date_range.get()));
-    let min = move || format_activity_date(date_range.get().min());
-    let max = move || format_activity_date(date_range.get().max());
-    let on_change = move |event: Event| {
-        let date = event_element::<HtmlInputElement>(&event)
-            .and_then(|input| input.value().parse::<NaiveDate>().ok());
-        filters.update(|filters| set_filter_fn(filters, date));
+    let selected = Signal::derive(move || filters.with(ActivityFilters::date));
+    let on_change = Callback::new(move |value: Bounds<NaiveDate>| {
+        filters.update(|f| {
+            f.set_min_date(value.min);
+            f.set_max_date(value.max);
+        });
+    });
+
+    let active_end: RwSignal<Option<SliderEnd>> = RwSignal::new(None);
+    let date_input_ref = NodeRef::<Input>::new();
+
+    // Which thumb was clicked governs where the picked date lands. show_picker
+    // must run inside a user gesture (it is: we're in the pointerup chain) and
+    // on a laid-out input (hence the anchor class, not display:none).
+    let on_thumb_activate = Callback::new(move |end: SliderEnd| {
+        active_end.set(Some(end));
+        if let Some(input) = date_input_ref.get_untracked() {
+            let current = filters.with(|f| f.date());
+            let preset = match end {
+                SliderEnd::Min => current.min,
+                SliderEnd::Max => current.max,
+            };
+            if let Some(date) = preset {
+                input.set_value(&date.format("%Y-%m-%d").to_string());
+            }
+            let _ = input.show_picker();
+        }
+    });
+
+    let on_date_change = move |event: Event| {
+        let Some(end) = active_end.get_untracked() else {
+            return;
+        };
+        active_end.set(None);
+        let Some(date) = event_element::<HtmlInputElement>(&event)
+            .and_then(|input| input.value().parse::<NaiveDate>().ok())
+        else {
+            return;
+        };
+        filters.update(|f| match end {
+            SliderEnd::Min => f.set_min_date(Some(date)),
+            SliderEnd::Max => f.set_max_date(Some(date)),
+        });
     };
 
     view! {
-        <label for=input_id>{label}</label>
-        <input
-            id=input_id
-            type="date"
-            name=input_id
-            prop:value=value
-            min=min
-            max=max
-            on:change=on_change
-        />
+        <div class="date-range-filter">
+            <RangeSlider
+                label
+                bounds
+                selected
+                on_change
+                format=format_date
+                on_thumb_activate
+            />
+            <input
+                type="date"
+                node_ref=date_input_ref
+                class="date-picker-anchor"
+                on:change=on_date_change
+            />
+        </div>
     }
-}
-
-fn format_activity_date(date: Option<DateTime<Utc>>) -> Option<String> {
-    date.map(|date| date.format("%Y-%m-%d").to_string())
 }
 
 const WEEKDAYS: [Weekday; 7] = {
@@ -246,10 +244,10 @@ fn NumericRangeFilter(
 
 /// The smallest and largest values of some optional numeric property across
 /// all activities; both ends None when no activity has the property.
-fn observed_bounds(
+fn observed_bounds<T: PartialOrd + Clone>(
     activities: &IndexMap<ActivityId, ActivityEntry>,
-    value: impl Fn(&Activity) -> Option<f64>,
-) -> Bounds<f64> {
+    value: impl Fn(&Activity) -> Option<T>,
+) -> Bounds<T> {
     activities
         .values()
         .filter_map(|entry| value(&entry.activity))
