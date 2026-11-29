@@ -96,9 +96,9 @@ pub fn RangeSlider<T: SliderValue>(
         let current = into_slider(selected.get_untracked());
         let value = geometry.value_at(event.client_x() as f64);
 
-        let thumb = if (value - current.min.unwrap_or(geometry.min())).abs()
-            <= (current.max.unwrap_or(geometry.max()) - value).abs()
-        {
+        let distance_from_min_end = (value - current.min.unwrap_or(geometry.min())).abs();
+        let distance_from_max_end = (current.max.unwrap_or(geometry.max()) - value).abs();
+        let thumb = if distance_from_min_end <= distance_from_max_end {
             SliderEnd::Min
         } else {
             SliderEnd::Max
@@ -187,32 +187,22 @@ pub fn RangeSlider<T: SliderValue>(
         format(shown_value.unwrap_or_else(|| T::from_slider(fallback)))
     };
 
-    let fill_left = move || match (span(), shown_slider.get()) {
-        (Some(span), bounds) => {
-            format!("{}%", TrackGeometry::pct(bounds.min.unwrap_or(span.0), span))
-        }
-        _ => "0%".to_string(),
+    // The fill spans exactly from the min thumb to the max thumb, so every
+    // position below derives from the same pair of percentages.
+    let shown_pcts = move || -> Option<(f64, f64)> {
+        let span = span()?;
+        let bounds = shown_slider.get();
+        let left = TrackGeometry::pct(bounds.min.unwrap_or(span.0), span);
+        let right = TrackGeometry::pct(bounds.max.unwrap_or(span.1), span);
+        Some((left, right))
     };
-    let fill_width = move || match (span(), shown_slider.get()) {
-        (Some(span), bounds) => {
-            let left = TrackGeometry::pct(bounds.min.unwrap_or(span.0), span);
-            let right = TrackGeometry::pct(bounds.max.unwrap_or(span.1), span);
-            format!("{}%", right - left)
-        }
-        _ => "0%".to_string(),
-    };
-    let thumb_min_left = move || match (span(), shown_slider.get()) {
-        (Some(span), bounds) => {
-            format!("{}%", TrackGeometry::pct(bounds.min.unwrap_or(span.0), span))
-        }
-        _ => "0%".to_string(),
-    };
-    let thumb_max_left = move || match (span(), shown_slider.get()) {
-        (Some(span), bounds) => {
-            format!("{}%", TrackGeometry::pct(bounds.max.unwrap_or(span.1), span))
-        }
-        _ => "0%".to_string(),
-    };
+    // Percent position as a CSS value; "0%" when there is nothing to show.
+    let css_pct = |pct: Option<f64>| format!("{}%", pct.unwrap_or(0.0));
+
+    let fill_left = move || css_pct(shown_pcts().map(|(left, _)| left));
+    let fill_width = move || css_pct(shown_pcts().map(|(left, right)| right - left));
+    let thumb_min_left = move || css_pct(shown_pcts().map(|(left, _)| left));
+    let thumb_max_left = move || css_pct(shown_pcts().map(|(_, right)| right));
 
     view! {
         <div class="range-slider">
