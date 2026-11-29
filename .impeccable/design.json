@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T20:36:00+01:00",
+  "title": "Design System: Exercise Explorer (Field Operations Desk)",
+  "extensions": {
+    "colorMeta": {
+      "olive-drab": { "role": "primary", "displayName": "Olive Drab", "canonical": "#4a5536", "tonalRamp": ["#1f2416", "#2c3320", "#3a442b", "#4a5536", "#5d6a44", "#728254", "#8c9e6c", "#adc08b"] },
+      "army-brown": { "role": "secondary", "displayName": "Army Brown", "canonical": "#6b5340", "tonalRamp": ["#2e231b", "#413227", "#564233", "#6b5340", "#846750", "#9e7d62", "#b99677", "#d4b395"] },
+      "signal-orange": { "role": "accent", "displayName": "Signal Orange", "canonical": "#d4682a", "tonalRamp": ["#5a260b", "#7b3611", "#a44a19", "#d4682a", "#e27e44", "#ec9865", "#f4b48d", "#fad2b9"] },
+      "ink-blue-black": { "role": "neutral", "displayName": "Ink Blue-Black", "canonical": "#1a1e2e", "tonalRamp": ["#0b0d14", "#121520", "#1a1e2e", "#252b40", "#333b55", "#444e6f", "#5b668d", "#7884ad"] },
+      "parchment": { "role": "neutral", "displayName": "Parchment Cream", "canonical": "#f0ead8", "tonalRamp": ["#b5ab93", "#c6bba3", "#d6ccb4", "#e4dac5", "#f0ead8", "#f6f2e6", "#faf7f0", "#fefdfa"] },
+      "cream-white": { "role": "neutral", "displayName": "Cream White", "canonical": "#faf5eb", "tonalRamp": ["#c2bcaf", "#d2ccbe", "#e1dcce", "#ede8dc", "#faf5eb", "#fcf9f2", "#fdfbf6", "#ffffff"] },
+      "field-ground": { "role": "neutral", "displayName": "Field Ground Canvas", "canonical": "#e8e0d4", "tonalRamp": ["#9e9587", "#b0a798", "#c2b9aa", "#d5cbbe", "#e8e0d4", "#efe9e0", "#f5f1eb", "#faf8f4"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Special Elite Display", "purpose": "Hero title and primary statements. Janky, ink-bleed typewriter presence." },
+      "headline": { "displayName": "Special Elite Headline", "purpose": "Section panel titles." },
+      "table-header": { "displayName": "Operational Header", "purpose": "Table headers and telemetry tags." },
+      "body": { "displayName": "Inter Body", "purpose": "Descriptive paragraphs and reading passages." },
+      "table": { "displayName": "Inter Table", "purpose": "Tabular records and numbers." }
+    },
+    "shadows": [
+      { "name": "card-ambient", "value": "0 18px 50px rgba(58, 62, 50, 0.08)", "purpose": "Panel card ambient float." },
+      { "name": "map-panel", "value": "0 24px 70px rgba(58, 62, 50, 0.12), 0 2px 8px rgba(58, 62, 50, 0.05)", "purpose": "Map panel layered elevation." },
+      { "name": "dropdown-menu", "value": "0 8px 24px rgba(58, 62, 50, 0.12)", "purpose": "Floating filter dropdowns." }
+    ],
+    "motion": [
+      { "name": "tactical-hover", "value": "background 0.15s ease", "purpose": "Sharp, decisive shift to signal orange on hover." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tactical action button in olive drab, triggering signal orange on hover.",
+      "html": "<button class=\"ds-btn-military\">Choose files</button>",
+      "css": ".ds-btn-military { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border: none; border-radius: 8px; background: #4a5536; color: #faf5eb; font-family: Inter, sans-serif; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: background 0.15s ease; } .ds-btn-military:hover { background: #d4682a; } .ds-btn-military:focus-visible { outline: 2px solid #d4682a; outline-offset: 2px; } .ds-btn-military:disabled { opacity: 0.65; cursor: wait; }"
+    },
+    {
+      "name": "Index Card Panel",
+      "kind": "card",
+      "refersTo": "card-panel",
+      "description": "Filing cabinet index card style panel with parchment ground and ink-typed headline.",
+      "html": "<div class=\"ds-card-military\"><h2 class=\"ds-heading-military\">Import activity files</h2><p class=\"ds-body-military\">Choose GPX, FIT, or ZIP archives to inspect routes.</p></div>",
+      "css": ".ds-card-military { padding: clamp(20px, 3vw, 30px); border: 1px solid #c8b898; border-radius: 14px; background: #f0ead8; box-shadow: 0 18px 50px rgba(58, 62, 50, 0.08); } .ds-heading-military { margin: 0 0 7px; color: #1a1e2e; font-family: 'Special Elite', monospace; font-size: 1.6rem; font-weight: 400; } .ds-body-military { margin: 0; color: #6b7258; font-family: Inter, sans-serif; line-height: 1.55; }"
+    },
+    {
+      "name": "Field Range Slider",
+      "kind": "input",
+      "refersTo": "range-slider-thumb",
+      "description": "Dual-thumb range slider with olive fill and cream thumb.",
+      "html": "<div class=\"ds-slider-military\"><div class=\"ds-slider-header\"><span class=\"ds-slider-label\">Distance</span><span class=\"ds-slider-val\">3.2 km – 18.5 km</span></div><div class=\"ds-slider-track\"><div class=\"ds-slider-fill\" style=\"left: 15%; width: 55%;\"></div><button class=\"ds-slider-thumb\" style=\"left: 15%;\"></button><button class=\"ds-slider-thumb\" style=\"left: 70%;\"></button></div></div>",
+      "css": ".ds-slider-military { display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif; } .ds-slider-header { display: flex; justify-content: space-between; font-size: 0.85rem; color: #1a1e2e; } .ds-slider-val { color: #6b5340; font-variant-numeric: tabular-nums; } .ds-slider-track { position: relative; height: 20px; cursor: pointer; } .ds-slider-track::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 4px; transform: translateY(-50%); background: #d8ceb4; border-radius: 2px; } .ds-slider-fill { position: absolute; top: 50%; height: 4px; transform: translateY(-50%); background: #4a5536; border-radius: 2px; } .ds-slider-thumb { position: absolute; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); background: #faf5eb; border: 2px solid #1a1e2e; border-radius: 50%; appearance: none; padding: 0; cursor: grab; } .ds-slider-thumb:focus-visible { outline: 2px solid #d4682a; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field Operations Desk",
+    "overview": "Exercise Explorer adopts the focused, rugged atmosphere of an analog military field office or dispatch desk. Structural furniture and panels are rendered in earthy shades of olive drab and weathered army brown. Surface cards recall creamy, aged index cards lifted from a dusty metal filing cabinet. Typography juxtaposes an ink-saturated, mechanical typewriter display face (Special Elite) with clean, utilitarian sans-serif for high-density tabular and telemetry records. High-contrast actions and active states strike through in vibrant signal orange.",
+    "keyCharacteristics": [
+      "Earthy olive drab (#4a5536) and warm brown (#6b5340) form structural furniture",
+      "Signal orange (#d4682a) commands attention on hover, selection, and active states",
+      "Creamy parchment card backgrounds (#f0ead8) invoke index cards from a field cabinet",
+      "Ink-blue-black (#1a1e2e) on light grounds; creamy white (#faf5eb) on dark buttons",
+      "Ink-smudged typewriter monospace (Special Elite) for headings and operational labels"
+    ],
+    "rules": [
+      { "name": "The Signal Orange Rule", "body": "Signal Orange is exclusively an active/interactive state color (hover, focus, selection). It never appears as a resting background or static decoration.", "section": "colors" },
+      { "name": "The Ink & Cream Rule", "body": "Dark text on light backgrounds is always tinted blue-black (#1a1e2e). Light text on dark surfaces is always creamy off-white (#faf5eb), never stark digital #ffffff.", "section": "colors" }
+    ],
+    "dos": [
+      "Do use Signal Orange (#d4682a) as the high-visibility hover/active state on controls.",
+      "Do ensure headings use Special Elite for that analog field typewriter presence.",
+      "Do keep text on light parchment colored in deep blue-black (#1a1e2e).",
+      "Do style browser chrome (selection highlight, scrollbar, focus ring) to match the earth-and-orange palette."
+    ],
+    "donts": [
+      "Don't use pure stark white (#ffffff) or pure black (#000000) anywhere in the interface.",
+      "Don't add decorative kickers/eyebrows above section headings.",
+      "Don't use Signal Orange as a static resting background."
+    ]
+  }
+}

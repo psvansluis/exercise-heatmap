@@ -43,7 +43,6 @@ pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>) -> impl IntoVie
         <section class="import-panel" aria-labelledby="import-title">
             <div class="import-heading">
                 <div>
-                    <p class="eyebrow">"YOUR LOCAL DATA"</p>
                     <h2 id="import-title">"Import activity files"</h2>
                     <p class="import-copy">
                         "Choose GPX, FIT, FIT.GZ, or ZIP files. Each ZIP can include an activities.csv for exact path matching. Files are processed in this browser."

@@ -52,8 +52,10 @@ where
                 attr:aria-expanded=move || open.get()
                 on:click=move |_| open.update(|open| *open = !*open)
             >
-                {display}
-                <span class="caret"/>
+                <span class="multi-select-value" class:placeholder=move || selected.get().is_empty()>
+                    {display}
+                </span>
+                <span class="caret" />
             </button>
             <Show when= {move || open.get()} >
                 <div class="multi-select-backdrop" on:click=move |_| open.set(false) />
@@ -92,6 +94,17 @@ where
         on_toggle.run((value.clone(), now_included));
     };
     view! {
-        <li role="option" class:selected=selected on:click=on_click>{label}</li>
+        <li
+            role="option"
+            class="multi-select-option"
+            class:selected=selected
+            attr:aria-selected=move || selected.get()
+            on:click=on_click
+        >
+            <span class="multi-select-checkbox" aria-hidden="true">
+                <span class="multi-select-checkmark" />
+            </span>
+            <span class="multi-select-option-label">{label}</span>
+        </li>
     }
 }
