@@ -1,12 +1,12 @@
 use crate::{
     format::{OptionDisplayExt, format_distance, format_duration},
     selection::{IncludedMap, is_included},
-    utils::event_input_element,
+    utils::event_element,
 };
 use exercise_domain::{ActivityEntry, ActivityId, ActivityType};
 use indexmap::{IndexMap, IndexSet};
 use leptos::prelude::*;
-use web_sys::Event;
+use web_sys::{Event, HtmlInputElement};
 
 struct ActivityTableRow {
     id: ActivityId,
@@ -175,7 +175,7 @@ fn ActivityRow(
 /// Checkbox state after a change event, or `None` if the event target was not
 /// an input element.
 fn event_checked(event: &Event) -> Option<bool> {
-    event_input_element(event).map(|input| input.checked())
+    event_element::<HtmlInputElement>(event).map(|input| input.checked())
 }
 
 fn display_activity_type(activity_type: &ActivityType) -> String {

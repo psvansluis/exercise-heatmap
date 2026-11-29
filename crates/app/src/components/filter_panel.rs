@@ -16,14 +16,9 @@ use leptos::{
 };
 
 use leptos::prelude::{ElementChild, GlobalAttributes, Memo, PropAttribute};
-use wasm_bindgen::JsCast;
-use web_sys::{Event, HtmlOptionElement, HtmlSelectElement};
+use web_sys::{Event, HtmlInputElement};
 
-use crate::{
-    components::multiselect::MultiSelect,
-    filter::ActivityFilters,
-    utils::{event_element, event_input_element},
-};
+use crate::{components::multiselect::MultiSelect, filter::ActivityFilters, utils::event_element};
 
 #[component]
 pub fn FilterPanel(
@@ -107,8 +102,8 @@ fn DateFilterInput(
     let min = move || format_activity_date(date_range.get().min());
     let max = move || format_activity_date(date_range.get().max());
     let on_change = move |event: Event| {
-        let date =
-            event_input_element(&event).and_then(|input| input.value().parse::<NaiveDate>().ok());
+        let date = event_element::<HtmlInputElement>(&event)
+            .and_then(|input| input.value().parse::<NaiveDate>().ok());
         filters.update(|filters| set_filter_fn(filters, date));
     };
 

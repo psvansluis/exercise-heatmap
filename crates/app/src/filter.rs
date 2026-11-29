@@ -11,7 +11,6 @@ pub struct ActivityFilters {
     days_of_week: Option<HashSet<Weekday>>,
     activity_type: Option<HashSet<ActivityCategory>>,
     distance_meters: Option<f64>,
-    elapsed_duration_seconds: Option<f64>,
     timer_duration_seconds: Option<f64>,
 }
 
@@ -157,9 +156,20 @@ mod tests {
         let mut filters = ActivityFilters::default();
         filters.set_activity_type(ActivityCategory::Run, true);
 
-        let [run_activity, ride_activity, yoga_activity, undated_run_activity] = [
-            activity_with(ActivityType::Run, Utc.with_ymd_and_hms(2023, 6, 15, 0, 0, 0).single()),
-            activity_with(ActivityType::Ride, Utc.with_ymd_and_hms(2023, 6, 15, 0, 0, 0).single()),
+        let [
+            run_activity,
+            ride_activity,
+            yoga_activity,
+            undated_run_activity,
+        ] = [
+            activity_with(
+                ActivityType::Run,
+                Utc.with_ymd_and_hms(2023, 6, 15, 0, 0, 0).single(),
+            ),
+            activity_with(
+                ActivityType::Ride,
+                Utc.with_ymd_and_hms(2023, 6, 15, 0, 0, 0).single(),
+            ),
             activity_with(ActivityType::Other("Yoga".into()), None),
             activity_with(ActivityType::Run, None),
         ];
