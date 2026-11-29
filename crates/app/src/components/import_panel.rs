@@ -39,8 +39,26 @@ pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>) -> impl IntoVie
     let selected_filename = ui.selected_filename;
     let progress = ui.progress;
 
+    let is_finished = move || {
+        !is_importing.get() && selected_filename.get().is_some() && error.get().is_none()
+    };
+
+    let button_label = move || {
+        if is_importing.get() {
+            "Processing files…"
+        } else if is_finished() {
+            "Import more files"
+        } else {
+            "Choose files"
+        }
+    };
+
     view! {
-        <section class="import-panel" aria-labelledby="import-title">
+        <section
+            class="import-panel"
+            class:compact=is_finished
+            aria-labelledby="import-title"
+        >
             <div class="import-heading">
                 <div>
                     <h2 id="import-title">"Import activity files"</h2>
@@ -49,7 +67,7 @@ pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>) -> impl IntoVie
                     </p>
                 </div>
                 <label class="file-picker">
-                    <span>{move || if is_importing.get() { "Processing files…" } else { "Choose files" }}</span>
+                    <span>{button_label}</span>
                     <input
                         type="file"
                         multiple
