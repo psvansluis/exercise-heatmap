@@ -13,6 +13,14 @@ pub struct Bounds<T> {
 }
 
 impl<T: PartialOrd> Bounds<T> {
+    pub fn min(&self) -> &Option<T> {
+        &self.min
+    }
+
+    pub fn max(&self) -> &Option<T> {
+        &self.max
+    }
+
     /// Whether either end is set.
     pub fn is_active(&self) -> bool {
         self.min.is_some() || self.max.is_some()

@@ -8,10 +8,10 @@ use leptos::{
     callback::Callback,
     component,
     html::Input,
-    prelude::{ElementChild, Memo},
+    prelude::{ElementChild, Memo, PropAttribute},
     reactive::{
         signal::{ReadSignal, RwSignal},
-        traits::{GetUntracked, Set, Update, With},
+        traits::{GetUntracked, Update, With},
         wrappers::read::Signal,
     },
     tachys::{html::node_ref::NodeRefAttribute, reactive_graph::node_ref::NodeRef},
@@ -90,47 +90,66 @@ fn DateRangeFilter(
     let selected = Signal::derive(move || filters.with(ActivityFilters::date));
     let on_change = Callback::new(move |value: Bounds<NaiveDate>| {
         filters.update(|f| {
-            f.set_min_date(value.min);
-            f.set_max_date(value.max);
+            f.set_date(value);
         });
     });
 
-    let active_end: RwSignal<Option<SliderEnd>> = RwSignal::new(None);
-    let date_input_ref = NodeRef::<Input>::new();
+    let min_input_ref = NodeRef::<Input>::new();
+    let max_input_ref = NodeRef::<Input>::new();
 
-    // Which thumb was clicked governs where the picked date lands. show_picker
-    // must run inside a user gesture (it is: we're in the pointerup chain) and
-    // on a laid-out input (hence the anchor class, not display:none).
     let on_thumb_activate = Callback::new(move |end: SliderEnd| {
-        active_end.set(Some(end));
-        if let Some(input) = date_input_ref.get_untracked() {
-            let current = filters.with(|f| f.date());
-            let preset = match end {
-                SliderEnd::Min => current.min,
-                SliderEnd::Max => current.max,
-            };
-            if let Some(date) = preset {
-                input.set_value(&date.format("%Y-%m-%d").to_string());
-            }
+        let input = match end {
+            SliderEnd::Min => min_input_ref.get_untracked(),
+            SliderEnd::Max => max_input_ref.get_untracked(),
+        };
+        if let Some(input) = input {
             let _ = input.show_picker();
         }
     });
 
-    let on_date_change = move |event: Event| {
-        let Some(end) = active_end.get_untracked() else {
-            return;
-        };
-        active_end.set(None);
-        let Some(date) = event_element::<HtmlInputElement>(&event)
-            .and_then(|input| input.value().parse::<NaiveDate>().ok())
-        else {
-            return;
-        };
-        filters.update(|f| match end {
-            SliderEnd::Min => f.set_min_date(Some(date)),
-            SliderEnd::Max => f.set_max_date(Some(date)),
-        });
+    let date_change = |end: SliderEnd| {
+        move |event: Event| {
+            let Some(date) = event_element::<HtmlInputElement>(&event)
+                .and_then(|input| input.value().parse::<NaiveDate>().ok())
+            else {
+                return;
+            };
+            filters.update(|f| {
+                let mut bounds = f.date();
+                match end {
+                    SliderEnd::Min => bounds.min = Some(date),
+                    SliderEnd::Max => bounds.max = Some(date),
+                }
+                f.set_date(bounds);
+            });
+        }
     };
+
+    let ymd = |date: NaiveDate| date.format("%Y-%m-%d").to_string();
+
+    // The anchors mirror the filter state, so each dialog opens preset to its
+    // end's current value.
+    let min_value = move || filters.with(|f| f.date().min).map(ymd);
+    let max_value = move || filters.with(|f| f.date().max).map(ymd);
+
+    // The dialogs may only navigate the observed span, and each end may not
+    // cross the filter's other end.
+    let min_anchor_min = move || bounds.with(|b| b.min).map(ymd);
+    let min_anchor_max = move || {
+        match (filters.with(|f| f.date().max), bounds.with(|b| b.max)) {
+            (Some(filter), Some(observed)) => Some(filter.min(observed)),
+            (filter, observed) => filter.or(observed),
+        }
+        .map(ymd)
+    };
+    let max_anchor_min = move || {
+        match (filters.with(|f| f.date().min), bounds.with(|b| b.min)) {
+            (Some(filter), Some(observed)) => Some(filter.max(observed)),
+            (filter, observed) => filter.or(observed),
+        }
+        .map(ymd)
+    };
+    let max_anchor_max = move || bounds.with(|b| b.max).map(ymd);
 
     view! {
         <div class="date-range-filter">
@@ -144,9 +163,21 @@ fn DateRangeFilter(
             />
             <input
                 type="date"
-                node_ref=date_input_ref
                 class="date-picker-anchor"
-                on:change=on_date_change
+                node_ref=min_input_ref
+                prop:value=min_value
+                min=min_anchor_min
+                max=min_anchor_max
+                on:change=date_change(SliderEnd::Min)
+            />
+            <input
+                type="date"
+                class="date-picker-anchor"
+                node_ref=max_input_ref
+                prop:value=max_value
+                min=max_anchor_min
+                max=max_anchor_max
+                on:change=date_change(SliderEnd::Max)
             />
         </div>
     }

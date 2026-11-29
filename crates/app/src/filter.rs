@@ -19,12 +19,8 @@ impl ActivityFilters {
         self.date
     }
 
-    pub fn set_min_date(&mut self, date: Option<NaiveDate>) {
-        self.date.min = date;
-    }
-
-    pub fn set_max_date(&mut self, date: Option<NaiveDate>) {
-        self.date.max = date;
+    pub fn set_date(&mut self, date: Bounds<NaiveDate>) {
+        self.date = date;
     }
 
     pub fn days_of_week(&self) -> Option<&HashSet<Weekday>> {
@@ -125,8 +121,10 @@ mod tests {
     #[test]
     fn test_date_filtering() {
         let mut filters = ActivityFilters::default();
-        filters.set_min_date(NaiveDate::from_ymd_opt(2023, 1, 1));
-        filters.set_max_date(NaiveDate::from_ymd_opt(2023, 12, 31));
+        filters.set_date(Bounds {
+            min: Some(NaiveDate::from_ymd_opt(2023, 1, 1).unwrap()),
+            max: Some(NaiveDate::from_ymd_opt(2023, 12, 31).unwrap()),
+        });
 
         let [
             activity_within_range,
