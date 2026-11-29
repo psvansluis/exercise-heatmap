@@ -8,21 +8,17 @@ use leptos::{
     view,
 };
 
+mod slider_end;
 mod slider_value;
 
 use exercise_domain::Bounds;
+pub use slider_end::SliderEnd;
 pub use slider_value::SliderValue;
 use slider_value::into_slider;
 use track_geometry::TrackGeometry;
 mod track_geometry;
 
 use crate::format::EMPTY_DASH;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum SliderEnd {
-    Min,
-    Max,
-}
 
 /// What the pointer is currently doing on the slider.
 ///
@@ -76,10 +72,7 @@ pub fn RangeSlider<T: SliderValue>(
         let mut bounds = selected.get();
         if let Some(Gesture::Drag(slider_end, value)) = gesture.get() {
             let value = T::from_slider(value);
-            match slider_end {
-                SliderEnd::Min => bounds.min = Some(value),
-                SliderEnd::Max => bounds.max = Some(value),
-            }
+            slider_end.set(&mut bounds, value);
         }
         bounds
     });
@@ -161,10 +154,7 @@ pub fn RangeSlider<T: SliderValue>(
                 gesture.set(None);
                 let mut committed = selected.get_untracked();
                 let value = T::from_slider(value);
-                match thumb {
-                    SliderEnd::Min => committed.min = Some(value),
-                    SliderEnd::Max => committed.max = Some(value),
-                }
+                thumb.set(&mut committed, value);
                 on_change.run(committed);
             }
             None => {}

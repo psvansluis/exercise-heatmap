@@ -107,50 +107,6 @@ fn DateRangeFilter(
         }
     });
 
-    let date_change = |end: SliderEnd| {
-        move |event: Event| {
-            let Some(date) = event_element::<HtmlInputElement>(&event)
-                .and_then(|input| input.value().parse::<NaiveDate>().ok())
-            else {
-                return;
-            };
-            filters.update(|f| {
-                let mut bounds = f.date();
-                match end {
-                    SliderEnd::Min => bounds.min = Some(date),
-                    SliderEnd::Max => bounds.max = Some(date),
-                }
-                f.set_date(bounds);
-            });
-        }
-    };
-
-    let ymd = |date: NaiveDate| date.format("%Y-%m-%d").to_string();
-
-    // The anchors mirror the filter state, so each dialog opens preset to its
-    // end's current value.
-    let min_value = move || filters.with(|f| f.date().min).map(ymd);
-    let max_value = move || filters.with(|f| f.date().max).map(ymd);
-
-    // The dialogs may only navigate the observed span, and each end may not
-    // cross the filter's other end.
-    let min_anchor_min = move || bounds.with(|b| b.min).map(ymd);
-    let min_anchor_max = move || {
-        match (filters.with(|f| f.date().max), bounds.with(|b| b.max)) {
-            (Some(filter), Some(observed)) => Some(filter.min(observed)),
-            (filter, observed) => filter.or(observed),
-        }
-        .map(ymd)
-    };
-    let max_anchor_min = move || {
-        match (filters.with(|f| f.date().min), bounds.with(|b| b.min)) {
-            (Some(filter), Some(observed)) => Some(filter.max(observed)),
-            (filter, observed) => filter.or(observed),
-        }
-        .map(ymd)
-    };
-    let max_anchor_max = move || bounds.with(|b| b.max).map(ymd);
-
     view! {
         <div class="date-range-filter">
             <RangeSlider
@@ -161,25 +117,90 @@ fn DateRangeFilter(
                 format=format_date
                 on_thumb_activate
             />
-            <input
-                type="date"
-                class="date-picker-anchor"
-                node_ref=min_input_ref
-                prop:value=min_value
-                min=min_anchor_min
-                max=min_anchor_max
-                on:change=date_change(SliderEnd::Min)
-            />
-            <input
-                type="date"
-                class="date-picker-anchor"
-                node_ref=max_input_ref
-                prop:value=max_value
-                min=max_anchor_min
-                max=max_anchor_max
-                on:change=date_change(SliderEnd::Max)
-            />
+            <DatePickerAnchor end=SliderEnd::Min input_ref=min_input_ref bounds filters />
+            <DatePickerAnchor end=SliderEnd::Max input_ref=max_input_ref bounds filters />
         </div>
+    }
+}
+
+/// An invisible date input anchored beside one slider thumb: clicking that
+/// thumb opens this input's picker, and a picked date commits to that end of
+/// the date filter.
+#[component]
+fn DatePickerAnchor(
+    end: SliderEnd,
+    input_ref: NodeRef<Input>,
+    bounds: Memo<Bounds<NaiveDate>>,
+    filters: RwSignal<ActivityFilters>,
+) -> impl IntoView {
+    // The dialog opens preset to this end's current filter value.
+    let value = move || filters.with(|f| end.pick(f.date())).map(ymd);
+
+    // The dialog may only navigate the observed span, and may not cross the
+    // filter's other end.
+    let span_fence = move || bounds.with(|b| end.pick(*b)).map(ymd);
+    let cross_fence_ymd = move || {
+        filters
+            .with(|f| bounds.with(|b| cross_fence(f.date(), *b, end)))
+            .map(ymd)
+    };
+    let min_attr = move || match end {
+        SliderEnd::Min => span_fence(),
+        SliderEnd::Max => cross_fence_ymd(),
+    };
+    let max_attr = move || match end {
+        SliderEnd::Min => cross_fence_ymd(),
+        SliderEnd::Max => span_fence(),
+    };
+
+    let on_change = move |event: Event| {
+        let Some(date) = event_element::<HtmlInputElement>(&event)
+            .and_then(|input| input.value().parse::<NaiveDate>().ok())
+        else {
+            return;
+        };
+        filters.update(|f| {
+            let mut date_bounds = f.date();
+            end.set(&mut date_bounds, date);
+            f.set_date(date_bounds);
+        });
+    };
+
+    view! {
+        <input
+            type="date"
+            class="date-picker-anchor"
+            node_ref=input_ref
+            prop:value=value
+            min=min_attr
+            max=max_attr
+            on:change=on_change
+        />
+    }
+}
+
+fn ymd(date: NaiveDate) -> String {
+    date.format("%Y-%m-%d").to_string()
+}
+
+/// The fence keeping a picker from crossing the filter's other end: the other
+/// end's filter value, clamped to the observed span. An unset filter end
+/// defers to the observed span; `None` leaves the attribute unset.
+fn cross_fence(
+    filter: Bounds<NaiveDate>,
+    observed: Bounds<NaiveDate>,
+    end: SliderEnd,
+) -> Option<NaiveDate> {
+    let (other_filter, other_observed) = match end {
+        SliderEnd::Min => (filter.max, observed.max),
+        SliderEnd::Max => (filter.min, observed.min),
+    };
+    match (other_filter, other_observed) {
+        (Some(filter_end), Some(observed_end)) => Some(match end {
+            SliderEnd::Min => filter_end.min(observed_end),
+            SliderEnd::Max => filter_end.max(observed_end),
+        }),
+        (filter_end, observed_end) => filter_end.or(observed_end),
     }
 }
 
