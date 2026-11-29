@@ -496,6 +496,11 @@ li.selected {
   background: #fff;
   border: 2px solid #26382d;
   border-radius: 50%;
-  // the track handles all pointer events; thumb picking happens in code
-  pointer-events: none;
+
+  // reset <button> chrome so it stays a pure visual thumb
+  appearance: none;
+  padding: 0;
+  font: inherit;
+  cursor: grab;
+  touch-action: none; // not inherited: the touch starts on the button, not the track
 }
