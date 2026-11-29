@@ -23,6 +23,15 @@ impl<T: PartialOrd> Bounds<T> {
         self.min.as_ref().map_or(true, |min| *value >= *min)
             && self.max.as_ref().map_or(true, |max| *value <= *max)
     }
+
+    /// Whether these bounds admit an optional `value`. Inactive bounds admit
+    /// everything; active bounds exclude values that are missing entirely.
+    pub fn admits(&self, value: &Option<T>) -> bool {
+        if !self.is_active() {
+            return true;
+        }
+        value.as_ref().map_or(false, |value| self.contains(value))
+    }
 }
 
 impl<T: PartialOrd + Clone> FromIterator<T> for Bounds<T> {
@@ -234,5 +243,20 @@ mod tests {
 
         assert!(!entry.is_completed());
         assert!(entry.can_include_on_map());
+    }
+
+    #[test]
+    fn bounds_admit_missing_values_only_when_inactive() {
+        let inactive = Bounds::<f64>::default();
+        assert!(inactive.admits(&None));
+        assert!(inactive.admits(&Some(3.0)));
+
+        let active = Bounds {
+            min: Some(5.0),
+            max: None,
+        };
+        assert!(active.admits(&Some(7.0)));
+        assert!(!active.admits(&Some(3.0)));
+        assert!(!active.admits(&None));
     }
 }

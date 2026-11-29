@@ -91,22 +91,12 @@ impl ActivityFilters {
 
         // Range filters exclude activities lacking the filtered property,
         // mirroring how date filters exclude undated activities.
-        if self.distance_meters.is_active() {
-            let Some(distance) = activity.distance_meters else {
-                return false;
-            };
-            if !self.distance_meters.contains(&distance) {
-                return false;
-            }
+        if !self.distance_meters.admits(&activity.distance_meters) {
+            return false;
         }
 
-        if self.timer_duration_seconds.is_active() {
-            let Some(duration) = activity.timer_duration_seconds else {
-                return false;
-            };
-            if !self.timer_duration_seconds.contains(&duration) {
-                return false;
-            }
+        if !self.timer_duration_seconds.admits(&activity.timer_duration_seconds) {
+            return false;
         }
 
         true
