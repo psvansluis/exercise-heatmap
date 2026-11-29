@@ -122,8 +122,8 @@ mod tests {
     fn test_date_filtering() {
         let mut filters = ActivityFilters::default();
         filters.set_date(Bounds {
-            min: Some(NaiveDate::from_ymd_opt(2023, 1, 1).unwrap()),
-            max: Some(NaiveDate::from_ymd_opt(2023, 12, 31).unwrap()),
+            min: NaiveDate::from_ymd_opt(2023, 1, 1),
+            max: NaiveDate::from_ymd_opt(2023, 12, 31),
         });
 
         let [

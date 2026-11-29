@@ -8,10 +8,12 @@ use leptos::{
     view,
 };
 
+mod gesture;
 mod slider_end;
 mod slider_value;
 
 use exercise_domain::Bounds;
+use gesture::Gesture;
 pub use slider_end::SliderEnd;
 pub use slider_value::SliderValue;
 use slider_value::into_slider;
@@ -19,18 +21,6 @@ use track_geometry::TrackGeometry;
 mod track_geometry;
 
 use crate::format::EMPTY_DASH;
-
-/// What the pointer is currently doing on the slider.
-///
-/// The variants are mutually exclusive by construction: at most one gesture
-/// is ever active, so there is no two-signal invariant to maintain by hand.
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Gesture {
-    /// A thumb is pressed but has not moved yet: a candidate activation click.
-    Pending(SliderEnd),
-    /// A thumb is actively sliding, with its in-progress value.
-    Drag(SliderEnd, f64),
-}
 
 /// A dual-thumb range slider drawn on a plain div, driven by pointer events.
 ///
@@ -130,12 +120,9 @@ pub fn RangeSlider<T: SliderValue>(
             }
             Gesture::Drag(slider_end, _) => {
                 let current = into_slider(selected.get_untracked());
-                // A thumb may slide up to the resting position of the other one.
-                let clamped = match slider_end {
-                    SliderEnd::Min => value.min(current.max.unwrap_or(geometry.max())),
-                    SliderEnd::Max => value.max(current.min.unwrap_or(geometry.min())),
-                };
-                gesture.set(Some(Gesture::Drag(slider_end, clamped)));
+                let value =
+                    slider_end.clamped(value, current, (geometry.min(), geometry.max()));
+                gesture.set(Some(Gesture::Drag(slider_end, value)));
             }
         }
     };

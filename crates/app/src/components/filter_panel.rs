@@ -184,22 +184,16 @@ fn ymd(date: NaiveDate) -> String {
 }
 
 /// The fence keeping a picker from crossing the filter's other end: the other
-/// end's filter value, clamped to the observed span. An unset filter end
+/// end's filter value, tightened by the observed span. An unset filter end
 /// defers to the observed span; `None` leaves the attribute unset.
 fn cross_fence(
     filter: Bounds<NaiveDate>,
     observed: Bounds<NaiveDate>,
     end: SliderEnd,
 ) -> Option<NaiveDate> {
-    let (other_filter, other_observed) = match end {
-        SliderEnd::Min => (filter.max, observed.max),
-        SliderEnd::Max => (filter.min, observed.min),
-    };
-    match (other_filter, other_observed) {
-        (Some(filter_end), Some(observed_end)) => Some(match end {
-            SliderEnd::Min => filter_end.min(observed_end),
-            SliderEnd::Max => filter_end.max(observed_end),
-        }),
+    let other = end.other();
+    match (other.pick(filter), other.pick(observed)) {
+        (Some(filter_end), Some(observed_end)) => Some(end.tighten(filter_end, observed_end)),
         (filter_end, observed_end) => filter_end.or(observed_end),
     }
 }
