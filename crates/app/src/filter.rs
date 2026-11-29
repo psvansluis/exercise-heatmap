@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::hash::Hash;
 
 use chrono::Datelike;
 use chrono::{NaiveDate, Weekday};
@@ -28,14 +29,7 @@ impl ActivityFilters {
     }
 
     pub fn set_day_of_week(&mut self, day: Weekday, included: bool) {
-        let days = self.days_of_week.get_or_insert_with(HashSet::new);
-        match included {
-            true => days.insert(day),
-            false => days.remove(&day),
-        };
-        if days.is_empty() {
-            self.days_of_week = None;
-        }
+        toggle_set_member(&mut self.days_of_week, day, included);
     }
 
     pub fn activity_type(&self) -> Option<&HashSet<ActivityCategory>> {
@@ -43,14 +37,7 @@ impl ActivityFilters {
     }
 
     pub fn set_activity_type(&mut self, category: ActivityCategory, included: bool) {
-        let categories = self.activity_type.get_or_insert_with(HashSet::new);
-        match included {
-            true => categories.insert(category),
-            false => categories.remove(&category),
-        };
-        if categories.is_empty() {
-            self.activity_type = None;
-        }
+        toggle_set_member(&mut self.activity_type, category, included);
     }
 
     pub fn distance_meters(&self) -> Bounds<f64> {
@@ -123,6 +110,19 @@ impl ActivityFilters {
         }
 
         true
+    }
+}
+
+/// Inserts or removes `value` from `set`, collapsing an emptied set back to
+/// `None` so that "no members" stays an inactive filter.
+fn toggle_set_member<T: Eq + Hash>(set: &mut Option<HashSet<T>>, value: T, included: bool) {
+    let members = set.get_or_insert_with(HashSet::new);
+    match included {
+        true => members.insert(value),
+        false => members.remove(&value),
+    };
+    if members.is_empty() {
+        *set = None;
     }
 }
 
