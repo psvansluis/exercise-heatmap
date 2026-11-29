@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use chrono::Datelike;
 use chrono::{NaiveDate, Weekday};
-use exercise_domain::{Activity, ActivityCategory};
+use exercise_domain::{Activity, ActivityCategory, Bounds};
 
 #[derive(Clone, Debug, Default)]
 pub struct ActivityFilters {
@@ -10,8 +10,8 @@ pub struct ActivityFilters {
     max_date: Option<NaiveDate>,
     days_of_week: Option<HashSet<Weekday>>,
     activity_type: Option<HashSet<ActivityCategory>>,
-    distance_meters: Option<f64>,
-    timer_duration_seconds: Option<f64>,
+    distance_meters: Bounds<f64>,
+    timer_duration_seconds: Bounds<f64>,
 }
 
 impl ActivityFilters {
@@ -53,6 +53,22 @@ impl ActivityFilters {
         }
     }
 
+    pub fn distance_meters(&self) -> Bounds<f64> {
+        self.distance_meters
+    }
+
+    pub fn set_distance_meters(&mut self, bounds: Bounds<f64>) {
+        self.distance_meters = bounds;
+    }
+
+    pub fn timer_duration_seconds(&self) -> Bounds<f64> {
+        self.timer_duration_seconds
+    }
+
+    pub fn set_timer_duration_seconds(&mut self, bounds: Bounds<f64>) {
+        self.timer_duration_seconds = bounds;
+    }
+
     pub fn applies_to(&self, activity: &Activity) -> bool {
         // When any date filter is active, undated activities are excluded.
         if self.min_date.is_some() || self.max_date.is_some() || self.days_of_week.is_some() {
@@ -86,7 +102,25 @@ impl ActivityFilters {
             }
         }
 
-        // Additional filters can be applied here (distance, etc.)
+        // Range filters exclude activities lacking the filtered property,
+        // mirroring how date filters exclude undated activities.
+        if self.distance_meters.is_active() {
+            let Some(distance) = activity.distance_meters else {
+                return false;
+            };
+            if !self.distance_meters.contains(&distance) {
+                return false;
+            }
+        }
+
+        if self.timer_duration_seconds.is_active() {
+            let Some(duration) = activity.timer_duration_seconds else {
+                return false;
+            };
+            if !self.timer_duration_seconds.contains(&duration) {
+                return false;
+            }
+        }
 
         true
     }
@@ -189,5 +223,39 @@ mod tests {
         filters.set_activity_type(ActivityCategory::Run, false);
         filters.set_activity_type(ActivityCategory::Other, false);
         assert!(filters.applies_to(&ride_activity));
+    }
+
+    #[test]
+    fn test_range_filtering() {
+        let mut filters = ActivityFilters::default();
+        filters.set_distance_meters(Bounds {
+            min: Some(5_000.0),
+            max: Some(10_000.0),
+        });
+
+        let mut short_run = activity_with(ActivityType::Run, None);
+        short_run.distance_meters = Some(3_000.0);
+        let mut long_run = activity_with(ActivityType::Run, None);
+        long_run.distance_meters = Some(15_000.0);
+        let mut in_range_run = activity_with(ActivityType::Run, None);
+        in_range_run.distance_meters = Some(7_000.0);
+        let no_distance_run = activity_with(ActivityType::Run, None);
+
+        assert!(filters.applies_to(&in_range_run));
+        assert!(!filters.applies_to(&short_run));
+        assert!(!filters.applies_to(&long_run));
+        // Activities without the filtered property are excluded once active.
+        assert!(!filters.applies_to(&no_distance_run));
+
+        // One-sided bounds stay open on the missing end.
+        filters.set_distance_meters(Bounds {
+            min: Some(5_000.0),
+            max: None,
+        });
+        assert!(filters.applies_to(&long_run));
+
+        // Inactive filter passes everything, including property-less activities.
+        filters.set_distance_meters(Bounds::default());
+        assert!(filters.applies_to(&no_distance_run));
     }
 }

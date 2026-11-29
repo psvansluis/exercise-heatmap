@@ -3,3 +3,4 @@ pub mod filter_panel;
 pub mod import_panel;
 pub mod maplibre_map;
 pub mod multiselect;
+pub mod range_slider;

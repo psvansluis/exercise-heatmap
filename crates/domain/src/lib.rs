@@ -3,6 +3,53 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+/// An optional inclusive pair of bounds, e.g. the observed span of a numeric
+/// property or a selected filter range. `Default` (both ends `None`) is the
+/// empty, unbounded span.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Bounds<T> {
+    pub min: Option<T>,
+    pub max: Option<T>,
+}
+
+impl<T: PartialOrd> Bounds<T> {
+    /// Whether either end is set.
+    pub fn is_active(&self) -> bool {
+        self.min.is_some() || self.max.is_some()
+    }
+
+    /// Whether `value` lies within both ends; unset ends pass everything.
+    pub fn contains(&self, value: &T) -> bool {
+        self.min.as_ref().map_or(true, |min| *value >= *min)
+            && self.max.as_ref().map_or(true, |max| *value <= *max)
+    }
+}
+
+impl<T: PartialOrd + Clone> FromIterator<T> for Bounds<T> {
+    fn from_iter<I: IntoIterator<Item = T>>(values: I) -> Self {
+        let mut values = values.into_iter();
+        let Some(first) = values.next() else {
+            return Self {
+                min: None,
+                max: None,
+            };
+        };
+        let (mut min, mut max) = (first.clone(), first);
+        values.for_each(|value| {
+            if value < min {
+                min = value.clone();
+            }
+            if value > max {
+                max = value;
+            }
+        });
+        Self {
+            min: Some(min),
+            max: Some(max),
+        }
+    }
+}
+
 /// Application-owned identity for an activity.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ActivityId(pub String);

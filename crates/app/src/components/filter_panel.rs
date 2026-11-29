@@ -1,5 +1,5 @@
 use chrono::{DateTime, NaiveDate, Utc, Weekday};
-use exercise_domain::{ActivityCategory, ActivityEntry, ActivityId};
+use exercise_domain::{Activity, ActivityCategory, ActivityEntry, ActivityId, Bounds};
 use indexmap::IndexMap;
 
 use leptos::{
@@ -18,7 +18,13 @@ use leptos::{
 use leptos::prelude::{ElementChild, GlobalAttributes, Memo, PropAttribute};
 use web_sys::{Event, HtmlInputElement};
 
-use crate::{components::multiselect::MultiSelect, filter::ActivityFilters, utils::event_element};
+use crate::{
+    components::multiselect::MultiSelect,
+    components::range_slider::RangeSlider,
+    filter::ActivityFilters,
+    format::{format_distance, format_duration},
+    utils::event_element,
+};
 
 #[component]
 pub fn FilterPanel(
@@ -27,6 +33,13 @@ pub fn FilterPanel(
 ) -> impl IntoView {
     let date_range =
         Memo::new(move |_old_value| activities.with(|activities| DateRange::new(activities)));
+    let distance_bounds = Memo::new(move |_| {
+        activities.with(|activities| observed_bounds(activities, |activity| activity.distance_meters))
+    });
+    let timer_bounds = Memo::new(move |_| {
+        activities
+            .with(|activities| observed_bounds(activities, |activity| activity.timer_duration_seconds))
+    });
 
     view! {
         <section class="filter-panel">
@@ -52,6 +65,22 @@ pub fn FilterPanel(
                 />
                 <WeekdayInput filters=filters />
                 <ActivityTypeInput filters=filters />
+                <NumericRangeFilter
+                    label="Distance"
+                    bounds=distance_bounds
+                    filters=filters
+                    get_filter=ActivityFilters::distance_meters
+                    set_filter=ActivityFilters::set_distance_meters
+                    format=format_distance
+                />
+                <NumericRangeFilter
+                    label="Timer duration"
+                    bounds=timer_bounds
+                    filters=filters
+                    get_filter=ActivityFilters::timer_duration_seconds
+                    set_filter=ActivityFilters::set_timer_duration_seconds
+                    format=format_duration
+                />
             </div>
         </section>
     }
@@ -195,4 +224,34 @@ fn ActivityTypeInput(filters: RwSignal<ActivityFilters>) -> impl IntoView {
             on_toggle = on_toggle_activity_type
         />
     }
+}
+
+#[component]
+fn NumericRangeFilter(
+    label: &'static str,
+    bounds: Memo<Bounds<f64>>,
+    filters: RwSignal<ActivityFilters>,
+    get_filter: fn(&ActivityFilters) -> Bounds<f64>,
+    set_filter: fn(&mut ActivityFilters, Bounds<f64>),
+    format: fn(f64) -> String,
+) -> impl IntoView {
+    let selected = Signal::derive(move || filters.with(get_filter));
+    let on_change = Callback::new(move |value: Bounds<f64>| {
+        filters.update(|filters| set_filter(filters, value));
+    });
+    view! {
+        <RangeSlider label bounds=bounds selected=selected on_change=on_change format=format />
+    }
+}
+
+/// The smallest and largest values of some optional numeric property across
+/// all activities; both ends None when no activity has the property.
+fn observed_bounds(
+    activities: &IndexMap<ActivityId, ActivityEntry>,
+    value: impl Fn(&Activity) -> Option<f64>,
+) -> Bounds<f64> {
+    activities
+        .values()
+        .filter_map(|entry| value(&entry.activity))
+        .collect()
 }

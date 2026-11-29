@@ -442,3 +442,60 @@ body {
 li.selected {
   font-weight: bold;
 }
+
+.range-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.range-slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.range-slider-values {
+  color: #596a61;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.range-slider-track {
+  position: relative;
+  height: 20px;
+  cursor: pointer;
+  touch-action: none; // pointer drags must not scroll the page
+  user-select: none;
+
+  // rail
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 4px;
+    transform: translateY(-50%);
+    background: #e8eee7;
+    border-radius: 2px;
+  }
+}
+.range-slider-fill {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  background: #89a195;
+  border-radius: 2px;
+}
+.range-slider-thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border: 2px solid #26382d;
+  border-radius: 50%;
+  // the track handles all pointer events; thumb picking happens in code
+  pointer-events: none;
+}
