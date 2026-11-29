@@ -116,7 +116,7 @@ pub fn MapLibreMap(
     view! {
         <section class="map-panel" aria-label="Activity map">
             <div class="map-toolbar">
-                <span class="map-label">"ACTIVITY MAP"</span>
+                <span class="map-label">"Activity map"</span>
                 <span class="map-status" aria-live="polite">
                     <span class="status-dot" aria-hidden="true"></span>
                     <span data-map-status-text>

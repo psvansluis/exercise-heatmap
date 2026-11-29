@@ -53,24 +53,23 @@ pub fn Home() -> impl IntoView {
         })
     });
 
+    let has_activities = move || !activities_read.with(|v| v.is_empty());
+
     view! {
         <main class="page-shell">
-            <header class="hero">
+            <header class="hero card-frame" class:compact=has_activities>
                 <h1>"Exercise heatmap"</h1>
-                <p class="hero-copy">
-                    "Explore your walks and runs on a map, see the routes you have taken, and discover the streets still waiting to be explored."
-                </p>
             </header>
 
             <ImportPanel on_activity_update=on_activity_update />
 
-            <Show when=move || !activities_read.with(|v| v.is_empty())>
+            <Show when=has_activities>
                 <FilterPanel activities=activities_read filters=filters />
                 <ActivityTable activities=activities_read filtered_ids=filtered_ids included=included />
                 <MapWrapper active_entries=active_entries />
             </Show>
 
-            <footer class="page-footer">
+            <footer class="page-footer card-frame">
                 "A personal project for making exercise history easier to explore."
             </footer>
         </main>

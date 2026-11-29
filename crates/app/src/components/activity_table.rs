@@ -71,7 +71,6 @@ pub fn ActivityTable(
                 <thead>
                     <tr>
                         <th scope="col" class="activity-select-col">"Map"</th>
-                        <th scope="col">"Filter"</th>
                         <th scope="col">"Activity name"</th>
                         <th scope="col">"Timestamp"</th>
                         <th scope="col">"Activity type"</th>
@@ -142,13 +141,10 @@ fn ActivityRow(
             on_toggle.run((id.clone(), checked));
         }
     };
-    let filtered_label = move || match filtered_ids.with(|ids| ids.contains(&passes_filters_id)) {
-        true => "✓",
-        false => "✗",
-    };
+    let is_filtered = move || !filtered_ids.with(|ids| ids.contains(&passes_filters_id));
 
     view! {
-        <tr>
+        <tr class:filter-dimmed=is_filtered>
             <td class="activity-select-cell">
                 <input
                     id=element_id
@@ -160,7 +156,6 @@ fn ActivityRow(
                     on:change=on_change
                 />
             </td>
-            <td>{filtered_label}</td>
             <td>{row.name}</td>
             <td>{row.timestamp}</td>
             <td>{row.activity_type}</td>
