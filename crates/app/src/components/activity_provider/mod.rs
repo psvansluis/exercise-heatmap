@@ -44,22 +44,27 @@ pub fn ActivityProvider(
     // Set when the user cleared data while the database was still opening.
     let clear_requested: RwSignal<bool> = RwSignal::new(false);
 
+    #[cfg(debug_assertions)]
+    let last_batch_ms: RwSignal<f64> = RwSignal::new(f64::NAN);
+
     // Forwards a flushed batch to the page. Receiving many entries at once
     // lets Leptos coalesce the downstream filter, table, and map updates
     // into a single pass per batch.
-    let last_batch_ms: RwSignal<f64> = RwSignal::new(f64::NAN);
     let apply_batch = Callback::new(move |entries: Vec<ActivityEntry>| {
-        // Diagnostic timing: batch size and gap since the previous batch.
-        let previous = last_batch_ms.get_untracked();
-        // Nothing subscribes to this signal, so a plain set is fine.
-        last_batch_ms.set(js_sys::Date::now());
-        let elapsed = js_sys::Date::now() - previous;
-        let gap = if elapsed.is_nan() {
-            String::new()
-        } else {
-            format!(" ({elapsed:.0} ms since previous batch)")
-        };
-        log::info!("applied batch of {} activities{gap}", entries.len());
+        #[cfg(debug_assertions)]
+        {
+            // Diagnostic timing: batch size and gap since the previous batch.
+            let previous = last_batch_ms.get_untracked();
+            // Nothing subscribes to this signal, so a plain set is fine.
+            last_batch_ms.set(js_sys::Date::now());
+            let elapsed = js_sys::Date::now() - previous;
+            let gap = if elapsed.is_nan() {
+                String::new()
+            } else {
+                format!(" ({elapsed:.0} ms since previous batch)")
+            };
+            log::info!("applied batch of {} activities{gap}", entries.len());
+        }
         on_activity_update.run(ActivityUpdate::Extend(entries));
     });
 
@@ -89,12 +94,7 @@ pub fn ActivityProvider(
                 let database = Rc::new(database);
                 storage.set(Some(database.clone()));
                 // Apply anything that arrived while the database was opening.
-                persistence::flush_buffer(
-                    write_buffer,
-                    storage,
-                    storage_error,
-                    apply_batch,
-                );
+                persistence::flush_buffer(write_buffer, storage, storage_error, apply_batch);
             }
             Err(error) => persistence::report_storage_error(
                 "Local storage is unavailable",

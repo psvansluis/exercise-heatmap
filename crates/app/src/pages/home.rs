@@ -162,7 +162,6 @@ fn handle_activity_update(
             included.set(IndexMap::new());
         }
         ActivityUpdate::Extend(entries) => {
-            console_log(format!("Extended activities with {} entries", entries.len()).as_str());
             for entry in entries {
                 let activity_id = entry.activity.id.clone();
                 let show_by_default = entry.is_completed();

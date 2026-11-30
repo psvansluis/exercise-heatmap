@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
-use exercise_domain::ActivityEntry;
+use exercise_domain::{ActivityEntry, ActivityId};
+use indexmap::IndexMap;
 use leptos::prelude::*;
 
 mod adapter;
@@ -96,24 +97,24 @@ pub fn MapLibreMap(
         move || handle.dispose()
     });
 
-    // Reactively push track data whenever the active entries or map status change.
+    // Reactively push track changes whenever the active entries or map
+    // status change. Each run sends only the diff against what the source
+    // already shows, so updates cost is proportional to what changed.
     Effect::new({
         let handle = handle;
+        let mut rendered = IndexMap::<ActivityId, u64>::new();
         move |_| {
             let current_status = status.get();
-            let entries = active_entries.get();
             if current_status == MapStatus::Ready {
                 if let Some(map) = handle.get_map() {
-                    // Diagnostic timing: Rust-side serialization plus the
-                    // adapter call; MapLibre's own parse/retile runs after.
-                    let started = js_sys::Date::now();
-                    let geojson = geojson::entries_to_geojson(&entries);
-                    map.set_tracks(&geojson, &activity_colors);
-                    log::info!(
-                        "map track update for {} entries took {:.0} ms",
-                        entries.len(),
-                        js_sys::Date::now() - started
-                    );
+                    // Diagnostic timing: with() rebuilds the active entries
+                    // (the derive still clones each matching entry once) and
+                    // the fingerprint/diff pass runs against the borrow.
+                    let diff =
+                        active_entries.with(|entries| geojson::track_diff(&mut rendered, entries));
+                    if diff.change_count() > 0 {
+                        map.update_tracks(&diff, &activity_colors);
+                    }
                 }
             }
         }

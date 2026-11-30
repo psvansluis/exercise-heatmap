@@ -69,14 +69,18 @@ function trackColorExpression(colors) {
   return ["match", ["get", "activityType"], ...cases, colors.default];
 }
 
-function setTracks(map, geojsonData, colors) {
+function updateTracks(map, diff, colors) {
   const source = map.getSource(TRACKS_SOURCE_ID);
-  if (source) {
-    source.setData(geojsonData);
-  } else {
+  if (!source) {
+    // First render (or a recreated map): create the source and layer from
+    // the diff's features. Updates and removals cannot apply to a source
+    // that does not exist yet, so their features join the adds.
+    const added = (diff.add ?? []).concat(
+      (diff.update ?? []).map((change) => change.newFeature),
+    );
     map.addSource(TRACKS_SOURCE_ID, {
       type: "geojson",
-      data: geojsonData,
+      data: { type: "FeatureCollection", features: added },
     });
     map.addLayer({
       id: TRACKS_LAYER_ID,
@@ -92,7 +96,9 @@ function setTracks(map, geojsonData, colors) {
         "line-opacity": 0.75,
       },
     });
+    return;
   }
+  source.updateData(diff);
 }
 
-globalThis.exerciseMapLibre = { createMap, mapLoaded, removeMap, setTracks };
+globalThis.exerciseMapLibre = { createMap, mapLoaded, removeMap, updateTracks };

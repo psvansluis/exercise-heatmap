@@ -5,7 +5,7 @@ use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
 use super::colors::ActivityColors;
-use super::geojson::GeoJsonFeatureCollection;
+use super::geojson::TrackDiff;
 use super::options::MapOptions;
 
 const ADAPTER_GLOBAL: &str = "exerciseMapLibre";
@@ -72,17 +72,17 @@ impl Map {
             .map_err(|error| AdapterReason::from_js(&error))
     }
 
-    /// Sends a GeoJSON `FeatureCollection` of tracks to the JS adapter,
-    /// which creates or updates the MapLibre source and layer.
-    pub(crate) fn set_tracks(&self, geojson: &GeoJsonFeatureCollection, colors: &ActivityColors) {
+    /// Sends a track-source change to the JS adapter, which applies it
+    /// incrementally or creates the source and layer on first use.
+    pub(crate) fn update_tracks(&self, diff: &TrackDiff, colors: &ActivityColors) {
         if let Ok(api) = maplibre_api()
-            && let Ok(set_tracks) = api_function(&api, "setTracks")
-            && let Ok(js_data) = serde_wasm_bindgen::to_value(geojson)
+            && let Ok(update_tracks) = api_function(&api, "updateTracks")
+            && let Ok(js_data) = serde_wasm_bindgen::to_value(diff)
             // MapLibre needs plain objects; a map would serialize as a JS Map.
             && let Ok(js_colors) = colors
                 .serialize(&Serializer::new().serialize_maps_as_objects(true))
         {
-            let _ = set_tracks.call3(&api, &self.0, &js_data, &js_colors);
+            let _ = update_tracks.call3(&api, &self.0, &js_data, &js_colors);
         }
     }
 

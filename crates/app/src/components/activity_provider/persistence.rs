@@ -22,13 +22,11 @@ use crate::utils::sleep_ms;
 /// size first, and this bounds the wait during slow imports. Long enough to
 /// batch consecutive import events, short enough that a refresh right after
 /// a small import loses little.
-const TRAILING_FLUSH_MS: i32 = 2000;
+const TRAILING_FLUSH_MS: i32 = 1500;
 
 /// The batch size applied and written in one step, scaled by the size of
-/// the stored history: `min(35, max(5, ceil(sqrt(total))))`. The floor of 5
-/// keeps small imports batched, the batch grows with the square root to
-/// keep the number of transactions sublinear, and the cap of 35 bounds how
-/// much data one transaction holds at once. When fewer activities than the
+/// the stored history. The batch grows with the square root to
+/// keep the number of transactions sublinear. When fewer activities than the
 /// commit size are queued, whatever is buffered is written as a smaller
 /// final batch.
 pub(crate) fn commit_size(total_activities: usize) -> usize {
