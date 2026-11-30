@@ -225,10 +225,9 @@ fn WeekdayInput(filters: RwSignal<ActivityFilters>) -> impl IntoView {
     }
 }
 
-const ACTIVITY_TYPE_CATEGORIES: [ActivityCategory; 6] = [
+const ACTIVITY_TYPE_CATEGORIES: [ActivityCategory; 5] = [
     ActivityCategory::Run,
     ActivityCategory::Walk,
-    ActivityCategory::Hike,
     ActivityCategory::Ride,
     ActivityCategory::Swim,
     ActivityCategory::Other,
@@ -238,7 +237,6 @@ fn activity_category_label(category: ActivityCategory) -> &'static str {
     match category {
         ActivityCategory::Run => "Run",
         ActivityCategory::Walk => "Walk",
-        ActivityCategory::Hike => "Hike",
         ActivityCategory::Ride => "Ride",
         ActivityCategory::Swim => "Swim",
         ActivityCategory::Other => "Other",

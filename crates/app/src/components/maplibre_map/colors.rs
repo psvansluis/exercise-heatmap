@@ -33,7 +33,6 @@ impl ActivityColors {
             .with(ActivityType::Run, TrackColor::from_rgb8(0xe0, 0x52, 0x3c))
             .with(ActivityType::Ride, TrackColor::from_rgb8(0x25, 0x64, 0xeb))
             .with(ActivityType::Walk, TrackColor::from_rgb8(0x0d, 0x94, 0x89))
-            .with(ActivityType::Hike, TrackColor::from_rgb8(0xd9, 0x77, 0x06))
             .with(ActivityType::Swim, TrackColor::from_rgb8(0x02, 0x84, 0xc7))
     }
 
@@ -98,7 +97,6 @@ mod tests {
             ActivityType::Run,
             ActivityType::Ride,
             ActivityType::Walk,
-            ActivityType::Hike,
             ActivityType::Swim,
         ] {
             assert!(

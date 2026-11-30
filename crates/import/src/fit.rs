@@ -86,8 +86,7 @@ fn map_fit_sport_name(sport: &str) -> Option<ActivityType> {
         "running" => Some(ActivityType::Run),
         "cycling" => Some(ActivityType::Ride),
         "swimming" => Some(ActivityType::Swim),
-        "walking" => Some(ActivityType::Walk),
-        "hiking" => Some(ActivityType::Hike),
+        "walking" | "hiking" => Some(ActivityType::Walk),
         _ => None,
     }
 }
@@ -119,8 +118,7 @@ fn map_fit_sport(sport: u8) -> Option<ActivityType> {
         1 => Some(ActivityType::Run),
         2 => Some(ActivityType::Ride),
         5 => Some(ActivityType::Swim),
-        11 => Some(ActivityType::Walk),
-        17 => Some(ActivityType::Hike),
+        11 | 17 => Some(ActivityType::Walk),
         _ => None,
     }
 }
@@ -136,7 +134,6 @@ mod tests {
         assert_eq!(map_fit_sport(2), Some(ActivityType::Ride));
         assert_eq!(map_fit_sport(5), Some(ActivityType::Swim));
         assert_eq!(map_fit_sport(11), Some(ActivityType::Walk));
-        assert_eq!(map_fit_sport(17), Some(ActivityType::Hike));
         assert_eq!(map_fit_sport(255), None);
         assert_eq!(map_fit_sport_name("walking"), Some(ActivityType::Walk));
         assert_eq!(map_fit_sport_name("unknown"), None);

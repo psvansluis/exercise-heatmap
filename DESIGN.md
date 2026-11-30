@@ -21,7 +21,6 @@ colors:
   map-run: "#e0523c"
   map-ride: "#2564eb"
   map-walk: "#0d9489"
-  map-hike: "#d97706"
   map-swim: "#0284c7"
   map-default: "#7c3aed"
 typography:
@@ -90,8 +89,8 @@ components:
 
 # Exercise Explorer — Design and Implementation Plan
 
-**Status:** Architecture baseline for MVP planning & Visual Design System  
-**Scope:** Static, client-side application for importing and exploring personal exercise history  
+**Status:** Architecture baseline for MVP planning & Visual Design System
+**Scope:** Static, client-side application for importing and exploring personal exercise history
 **Repository input inspected:** `assets/export_177699303.zip` (contains GPX, FIT, and `.fit.gz` activity files)
 
 ---
@@ -140,7 +139,6 @@ An earthbound military palette: olive drab and canvas earth punctuated by tactic
 - **Run** (#e0523c): Signal red-orange.
 - **Ride** (#2564eb): Tactical blue.
 - **Walk** (#0d9489): Recon teal.
-- **Hike** (#d97706): Topo amber.
 - **Swim** (#0284c7): Hydrology blue.
 - **Default** (#7c3aed): Field violet.
 

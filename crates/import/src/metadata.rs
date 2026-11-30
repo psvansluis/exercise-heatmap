@@ -167,8 +167,9 @@ pub(crate) fn map_activity_type(raw: &str) -> Option<ActivityType> {
     let value = value.split_whitespace().collect::<Vec<_>>().join(" ");
     match value.as_str() {
         "run" | "running" | "hardloopsessie" => Some(ActivityType::Run),
-        "walk" | "walking" | "wandeling" => Some(ActivityType::Walk),
-        "hike" | "hiking" | "wandelen" => Some(ActivityType::Hike),
+        "walk" | "walking" | "wandeling" | "hike" | "hiking" | "wandelen" => {
+            Some(ActivityType::Walk)
+        }
         "ride" | "cycling" | "fietsrit" | "e bike ride" => Some(ActivityType::Ride),
         "swim" | "swimming" | "zwemmen" => Some(ActivityType::Swim),
         _ => None,

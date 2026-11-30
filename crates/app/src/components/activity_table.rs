@@ -177,7 +177,6 @@ fn display_activity_type(activity_type: &ActivityType) -> String {
     match activity_type {
         ActivityType::Run => "Run".into(),
         ActivityType::Walk => "Walk".into(),
-        ActivityType::Hike => "Hike".into(),
         ActivityType::Ride => "Ride".into(),
         ActivityType::Swim => "Swim".into(),
         ActivityType::Other(raw) => raw.clone(),

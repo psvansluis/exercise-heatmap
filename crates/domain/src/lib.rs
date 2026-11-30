@@ -84,7 +84,6 @@ pub enum ActivitySource {
 pub enum ActivityType {
     Run,
     Walk,
-    Hike,
     Ride,
     Swim,
     Other(String),
@@ -96,7 +95,6 @@ pub enum ActivityType {
 pub enum ActivityCategory {
     Run,
     Walk,
-    Hike,
     Ride,
     Swim,
     Other,
@@ -107,7 +105,6 @@ impl ActivityType {
         match self {
             ActivityType::Run => ActivityCategory::Run,
             ActivityType::Walk => ActivityCategory::Walk,
-            ActivityType::Hike => ActivityCategory::Hike,
             ActivityType::Ride => ActivityCategory::Ride,
             ActivityType::Swim => ActivityCategory::Swim,
             ActivityType::Other(_) => ActivityCategory::Other,

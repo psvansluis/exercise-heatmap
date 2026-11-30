@@ -31,7 +31,6 @@ pub(crate) fn activity_type_label(t: &ActivityType) -> String {
     match t {
         ActivityType::Run => "Run".into(),
         ActivityType::Walk => "Walk".into(),
-        ActivityType::Hike => "Hike".into(),
         ActivityType::Ride => "Ride".into(),
         ActivityType::Swim => "Swim".into(),
         ActivityType::Other(s) => s.clone(),
@@ -167,7 +166,6 @@ mod tests {
         assert_eq!(activity_type_label(&ActivityType::Run), "Run");
         assert_eq!(activity_type_label(&ActivityType::Ride), "Ride");
         assert_eq!(activity_type_label(&ActivityType::Walk), "Walk");
-        assert_eq!(activity_type_label(&ActivityType::Hike), "Hike");
         assert_eq!(activity_type_label(&ActivityType::Swim), "Swim");
         assert_eq!(
             activity_type_label(&ActivityType::Other("Yoga".into())),
