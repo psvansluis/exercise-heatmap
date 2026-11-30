@@ -7,6 +7,8 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
 use web_sys::{Event, File, HtmlInputElement};
 
+use crate::utils::sleep_ms;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum ActivityUpdate {
     Clear,
@@ -157,7 +159,7 @@ async fn process_files(files: Vec<File>, ui: ImportUi) {
             "Finished file {} of {total_files}",
             index + 1
         )));
-        yield_to_browser().await;
+        sleep_ms(0).await;
     }
 
     ui.is_importing.set(false);
@@ -181,7 +183,7 @@ async fn process_file(file: File, options: &ParseOptions, ui: &ImportUi) {
         Ok(bytes) => {
             let outcome = parse_activity_file(&file_name, &bytes, options);
             emit_activity(outcome, ui);
-            yield_to_browser().await;
+            sleep_ms(0).await;
         }
         Err(message) => ui.error.set(Some(message)),
     }
@@ -215,13 +217,13 @@ async fn process_zip_events(file_name: &str, stream: &mut ZipImportStream<'_>, u
         match event {
             ImportEvent::Entry(outcome) => {
                 emit_activity(outcome, ui);
-                yield_to_browser().await;
+                sleep_ms(0).await;
             }
             ImportEvent::Progress { completed, total } => {
                 ui.progress.set(Some(format!(
                     "Processed {completed} of {total} activity files in {file_name}"
                 )));
-                yield_to_browser().await;
+                sleep_ms(0).await;
             }
             ImportEvent::Warning(warning) => {
                 ui.progress.set(Some(format!(
@@ -229,7 +231,7 @@ async fn process_zip_events(file_name: &str, stream: &mut ZipImportStream<'_>, u
                     warning.path.unwrap_or_else(|| file_name.to_string()),
                     warning.message
                 )));
-                yield_to_browser().await;
+                sleep_ms(0).await;
             }
             ImportEvent::Complete => break,
         }
@@ -259,13 +261,3 @@ fn emit_activity(outcome: ImportEntryOutcome, ui: &ImportUi) {
     }
 }
 
-async fn yield_to_browser() {
-    let promise = js_sys::Promise::new(&mut |resolve, _reject| {
-        let Some(window) = web_sys::window() else {
-            let _ = resolve.call0(&wasm_bindgen::JsValue::NULL);
-            return;
-        };
-        let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 0);
-    });
-    let _ = JsFuture::from(promise).await;
-}
