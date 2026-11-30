@@ -17,10 +17,12 @@ use leptos::task::spawn_local;
 
 use crate::utils::sleep_ms;
 
-/// How long to wait after the last queued entry before flushing a partial
-/// batch. Long enough to batch consecutive import events, short enough that
-/// a refresh right after a small import loses nothing.
-const TRAILING_FLUSH_MS: i32 = 1000;
+/// How long a scheduled flush timer waits before flushing a partial batch.
+/// The timer is not reset by later entries: fast imports flush at the commit
+/// size first, and this bounds the wait during slow imports. Long enough to
+/// batch consecutive import events, short enough that a refresh right after
+/// a small import loses little.
+const TRAILING_FLUSH_MS: i32 = 2000;
 
 /// The batch size applied and written in one step, scaled by the size of
 /// the stored history: `min(35, max(5, ceil(sqrt(total))))`. The floor of 5

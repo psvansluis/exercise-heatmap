@@ -284,7 +284,7 @@ Trunk.toml                  # candidate build configuration
 crates/
   domain/                   # IDs, types, units, activity and track types
   import/                   # archive inspection, Strava manifest/CSV, GPX/FIT adapters
-  geo/                      # bounds, viewport query, geometry and matching
+  geo/                      # bounds, geometry and matching
   storage/                  # IndexedDB abstraction, migrations, backup format
   app/                      # Leptos CSR UI, application state, worker orchestration
 web/
@@ -353,7 +353,7 @@ Support GPX and FIT, including `.fit.gz`, because they appear in the sample. TCX
 
 The sample archive is user data and should remain a local fixture; do not add it to public builds, logs, screenshots, or test fixtures committed to a public repository. Create small synthetic and anonymized fixtures for tests.
 
-## 6. IndexedDB, viewport queries, and portable backup
+## 6. IndexedDB and portable backup
 
 ### Suggested object stores
 
@@ -367,14 +367,11 @@ The sample archive is user data and should remain a local fixture; do not add it
 
 Keep the index rebuildable from activity/track data. Consider storing a compact grid/H3-like cell index or R-tree only after measuring IndexedDB query cost; the number of activities is in the hundreds, so a simple bounding-box index may be adequate initially.
 
-### Viewport loading behavior
+### Track loading behavior
 
-- On startup, read compact activity metadata/indexes, not every point array.
-- On settled map movement, convert visible bounds to one or more query boxes. Split boxes crossing the antimeridian.
-- Fetch candidate activities by bounding-box intersection, then apply a more precise track/viewport intersection test to reduce false positives from long-route bounding boxes.
-- Load only tracks belonging to activities occurring in the visible range. Clip geometry to the viewport when practical; do not confuse viewport loading with date/time filtering.
-- Debounce map events; cancel or ignore stale results using a monotonically increasing query token. Render a loading state without blocking map gestures.
-- Preserve previous visible results briefly during a new query to avoid flicker, then replace them atomically.
+- Load each activity's full track together with its metadata when activities are imported or restored from storage; do not scope retrieval by map viewport (see ADR-007).
+- Hundreds of activities render acceptably as one MapLibre source. Keep map updates batched, and if profiling shows the full-source update is a bottleneck, make it incremental (send only new or changed tracks) rather than re-serializing all tracks per change.
+- Revisit viewport scoping only if datasets grow well beyond the hundreds scale or memory pressure appears.
 
 ### Portable backup
 
@@ -436,7 +433,7 @@ Set up the Cargo workspace, Leptos client-side rendering (CSR), WASM build, MapL
 
 ### Phase 1 — Activity explorer and local data
 
-Implement Strava ZIP selection/inspection, metadata and GPX/FIT parsing, normalization, deduplication, IndexedDB persistence, backup export/restore, filters, activity selection, map routes, and viewport-based queries. **Checkpoint:** hundreds of sample-like activities import without duplicate re-import; refresh retains them; only relevant track geometry is fetched/rendered for the viewport; export can restore data.
+Implement Strava ZIP selection/inspection, metadata and GPX/FIT parsing, normalization, deduplication, IndexedDB persistence, backup export/restore, filters, activity selection, and map routes. **Checkpoint:** hundreds of sample-like activities import without duplicate re-import; refresh retains them; all stored tracks render on the map; export can restore data.
 
 ### Phase 2 — Street coverage
 
@@ -454,11 +451,11 @@ Temporal summaries, richer route analysis, GPX/TCX imports, Garmin Personal API,
 
 - Keep initial download small; lazy-load map/style and expensive parsing code where practical.
 - Parse/import in a worker when practical, stream entries where the ZIP library permits, and report progress, warnings, and cancellation.
-- Avoid copying full tracks repeatedly across Rust/WASM/JS boundaries; serialize only visible GeoJSON and batch map updates.
+- Avoid copying full tracks repeatedly across Rust/WASM/JS boundaries; serialize only new or changed tracks and batch map updates.
 - Cluster or aggregate display at low zoom rather than creating one map feature per dense segment if profiling shows the need.
-- Debounce and cancel stale viewport work; cap concurrent IndexedDB reads and network fetches.
+- Debounce rapid filter changes; cap concurrent IndexedDB reads and network fetches.
 - Use bounded, indexed street caches with clear eviction behavior; never evict canonical activity data automatically.
-- Measure startup time, import throughput, peak memory, viewport query latency, and frame responsiveness with synthetic large archives as well as the actual scale target of hundreds.
+- Measure startup time, import throughput, peak memory, and frame responsiveness with synthetic large archives as well as the actual scale target of hundreds.
 - Treat browser storage as quota-limited and user-clearable. Surface quota/write errors and offer an export reminder after successful imports.
 
 ## 11. Testing strategy
@@ -468,8 +465,8 @@ Test the domain and algorithms natively where possible, then test browser-specif
 - Unit tests: normalization, unit conversion, coordinate validation, timestamps, bounds, antimeridian handling, deduplication, and backup versioning.
 - Parser tests: minimal GPX/FIT/CSV fixtures, malformed and truncated entries, `.fit.gz`, missing metadata, unsupported files, and compressed-size limits.
 - Storage tests: IndexedDB migrations, transaction rollback/failure, duplicate merge, export/restore round-trip, and quota errors.
-- Geospatial tests: viewport candidate queries versus brute-force results; crossing bounds; long-route false positives; clipping; tolerance behavior; parallel street and crossing cases.
-- Browser end-to-end checks: import, refresh persistence, route selection, map pan/zoom query refresh, backup download/restore, offline/error states, and no activity payload to app host.
+- Geospatial tests: bounds and antimeridian handling; parallel street and crossing cases once street coverage lands.
+- Browser end-to-end checks: import, refresh persistence, route selection, map pan/zoom rendering, backup download/restore, offline/error states, and no activity payload to app host.
 - Privacy regression: inspect network requests and assert activity coordinates are absent from requests except the local renderer boundary; verify no analytics or error reporting captures personal records.
 - Use synthetic/anonymized data in CI. Never publish the supplied real export as a fixture.
 
@@ -548,11 +545,11 @@ Garmin Personal API remains a future investigation. Direct browser integration m
 
 ### ADR-007 — Viewport-scoped track retrieval
 
-- **Status:** Accepted (confirmed)
-- **Context:** Worldwide data should remain responsive and map-range aware.
-- **Decision:** Query local metadata/indexes by current bounds and retrieve detailed tracks only for intersecting activities, with precise filtering after bbox candidate selection.
-- **Consequences:** Requires index maintenance, antimeridian handling, cancellation, and careful distinction between candidate and true intersection.
+- **Status:** Superseded — all tracks load and render directly
+- **Context:** Viewport scoping was accepted to keep worldwide data responsive, but it requires index maintenance, cancellation, antimeridian handling, and clipping complexity. At the actual scale target of hundreds of activities, MapLibre renders a fully loaded source without it, and profiling during Phase 1 showed the remaining per-import cost is full-source map updates rather than rendering.
+- **Decision:** Load each activity's full track with its metadata and render all stored tracks in one map source. If full-source updates become a bottleneck, make map updates incremental (send only new or changed tracks); revisit viewport scoping only if datasets grow well beyond hundreds.
+- **Consequences:** Memory holds every loaded track; no spatial index or cancellation machinery is needed for display. Spatial indexing may still return for street-coverage analysis in later phases.
 
 ## 15. MVP exit criteria
 
-The MVP is ready for broader use when a user can import the supplied archive types supported by the chosen parser path, review warnings, store hundreds of activities locally, see routes for the visible map range, filter/select activities, export a portable backup, restore it without data loss, and confirm by network inspection that no activity data reaches the application host or external map requests. Street coverage is a later phase and must be labeled approximate until validated against known cases.
+The MVP is ready for broader use when a user can import the supplied archive types supported by the chosen parser path, review warnings, store hundreds of activities locally, see routes for their activities, filter/select activities, export a portable backup, restore it without data loss, and confirm by network inspection that no activity data reaches the application host or external map requests. Street coverage is a later phase and must be labeled approximate until validated against known cases.

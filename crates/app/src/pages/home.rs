@@ -1,143 +1,35 @@
-use std::rc::Rc;
-
 use crate::{
     components::{
+        activity_provider::{ActivityProvider, ActivityUpdate},
         activity_table::ActivityTable,
         filter_panel::FilterPanel,
-        import_panel::{ActivityUpdate, ImportPanel},
         maplibre_map::MapLibreMap,
     },
     filter::ActivityFilters,
     selection::{IncludedMap, is_included},
 };
 use exercise_domain::{ActivityEntry, ActivityId};
-use exercise_storage::{Storage, StorageError};
 use indexmap::{IndexMap, IndexSet};
-use leptos::prelude::*;
-use leptos::task::spawn_local;
-
-use crate::persistence;
+use leptos::{leptos_dom::logging::console_log, prelude::*};
 
 #[component]
 pub fn Home() -> impl IntoView {
     let activities = RwSignal::new(IndexMap::<ActivityId, ActivityEntry>::new());
-    let (activities_read, _activities_write) = activities.split();
+    let (activities_read, activities_write) = activities.split();
     let filters = RwSignal::new(ActivityFilters::default());
     // Write sites are documented on `IncludedMap`.
     let included: RwSignal<IncludedMap> = RwSignal::new(IndexMap::new());
 
-    // Persistence handle; `None` until the local database has opened.
-    let storage: RwSignal<Option<Rc<Storage>>, LocalStorage> = RwSignal::new_local(None);
-    let storage_error: RwSignal<Option<String>> = RwSignal::new(None);
-    // Activities waiting to be applied to the UI and written to storage in
-    // batches; see persistence.
-    let write_buffer: RwSignal<Vec<ActivityEntry>> = RwSignal::new(Vec::new());
-    // Whether a trailing batch flush is already scheduled.
-    let flush_scheduled: RwSignal<bool> = RwSignal::new(false);
-    // Set when the user cleared data while the database was still opening.
-    let clear_requested: RwSignal<bool> = RwSignal::new(false);
-
-    // Applies a flushed batch to the UI state. Receiving many entries at
-    // once lets Leptos coalesce the downstream filter, table, and map
-    // updates into a single pass per batch.
-    let apply_batch = Callback::new(move |entries: Vec<ActivityEntry>| {
-        for entry in entries {
-            let activity_id = entry.activity.id.clone();
-            let show_by_default = entry.is_completed();
-            activities.update(|items| {
-                items.insert(activity_id.clone(), entry.clone());
-            });
-            included.update(|map| {
-                // Seed the default on first sight only; user choices survive re-imports.
-                map.entry(activity_id).or_insert(show_by_default);
-            });
-        }
+    // Applies activity changes from the provider. Batches arrive together
+    // so Leptos coalesces the downstream filter, table, and map updates
+    // into a single pass per batch.
+    let on_activity_update = Callback::new(move |update| {
+        handle_activity_update(update, activities_write, filters, included)
     });
 
-    // Load previously imported activities so a refresh retains them.
-    spawn_local(async move {
-        let opened = async {
-            let storage = Storage::open().await?;
-            let entries = storage.load_entries().await?;
-            Result::<_, StorageError>::Ok((storage, entries))
-        }
-        .await;
-
-        match opened {
-            Ok((database, entries)) => {
-                for entry in entries {
-                    let activity_id = entry.activity.id.clone();
-                    let show_by_default = entry.is_completed();
-                    activities.update(|items| {
-                        items.entry(activity_id.clone()).or_insert(entry.clone());
-                    });
-                    included.update(|map| {
-                        map.entry(activity_id).or_insert(show_by_default);
-                    });
-                }
-
-                if clear_requested.get_untracked() {
-                    if let Err(error) = database.clear().await {
-                        persistence::report_storage_error(
-                            "Stored activities could not be removed",
-                            error,
-                            storage_error,
-                        );
-                    }
-                    write_buffer.set(Vec::new());
-                }
-                let database = Rc::new(database);
-                storage.set(Some(database.clone()));
-                // Apply anything that arrived while the database was opening.
-                persistence::flush_buffer(
-                    write_buffer,
-                    storage,
-                    storage_error,
-                    apply_batch,
-                );
-            }
-            Err(error) => persistence::report_storage_error(
-                "Local storage is unavailable",
-                error,
-                storage_error,
-            ),
-        }
-    });
-
-    let on_activity_update = Callback::new(move |update| match update {
-        ActivityUpdate::Clear => {
-            activities.set(IndexMap::new());
-            filters.set(ActivityFilters::default());
-            included.set(IndexMap::new());
-            write_buffer.set(Vec::new());
-            match storage.get_untracked() {
-                Some(storage) => spawn_local(async move {
-                    if let Err(error) = storage.clear().await {
-                        persistence::report_storage_error(
-                            "Stored activities could not be removed",
-                            error,
-                            storage_error,
-                        );
-                    }
-                }),
-                // The database is still opening; remember the request.
-                None => clear_requested.set(true),
-            }
-        }
-        ActivityUpdate::Append(entry) => {
-            // Not a reactive context: read the current count at append time.
-            let total = activities_read.with_untracked(|items| items.len());
-            persistence::queue_activity(
-                write_buffer,
-                flush_scheduled,
-                entry,
-                total,
-                storage,
-                storage_error,
-                apply_batch,
-            );
-        }
-    });
+    // The provider sizes storage batches and decides whether clearing can
+    // do anything from this count.
+    let activity_count = Signal::derive(move || activities_read.with(|items| items.len()));
 
     let filtered_ids: Memo<IndexSet<ActivityId>> = Memo::new(move |_| {
         activities
@@ -154,7 +46,6 @@ pub fn Home() -> impl IntoView {
     });
 
     let has_activities = move || !activities_read.with(|v| v.is_empty());
-    let storage_error_message = move || storage_error.get().unwrap_or_default();
 
     view! {
         <main class="page-shell">
@@ -162,13 +53,7 @@ pub fn Home() -> impl IntoView {
                 <h1>"Exercise heatmap"</h1>
             </header>
 
-            <ImportPanel on_activity_update=on_activity_update can_clear=Signal::derive(has_activities) />
-
-            <Show when=move || storage_error.get().is_some()>
-                <div class="storage-warning" role="alert">
-                    {storage_error_message}
-                </div>
-            </Show>
+            <ActivityProvider on_activity_update=on_activity_update activity_count=activity_count />
 
             <Show when=has_activities>
                 <FilterPanel activities=activities_read filters=filters />
@@ -264,3 +149,31 @@ fn active_entries(
         .collect::<Vec<_>>()
 }
 
+fn handle_activity_update(
+    update: ActivityUpdate,
+    activities: WriteSignal<IndexMap<ActivityId, ActivityEntry>>,
+    filters: RwSignal<ActivityFilters>,
+    included: RwSignal<IncludedMap>,
+) {
+    match update {
+        ActivityUpdate::Clear => {
+            activities.set(IndexMap::new());
+            filters.set(ActivityFilters::default());
+            included.set(IndexMap::new());
+        }
+        ActivityUpdate::Extend(entries) => {
+            console_log(format!("Extended activities with {} entries", entries.len()).as_str());
+            for entry in entries {
+                let activity_id = entry.activity.id.clone();
+                let show_by_default = entry.is_completed();
+                activities.update(|items| {
+                    items.insert(activity_id.clone(), entry.clone());
+                });
+                included.update(|map| {
+                    // Seed the default on first sight only; user choices survive re-imports.
+                    map.entry(activity_id).or_insert(show_by_default);
+                });
+            }
+        }
+    }
+}

@@ -9,12 +9,6 @@ use web_sys::{Event, File, HtmlInputElement};
 
 use crate::utils::sleep_ms;
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum ActivityUpdate {
-    Clear,
-    Append(ActivityEntry),
-}
-
 const MAX_UPLOAD_BYTES: u64 = 256 * 1024 * 1024;
 
 #[derive(Clone)]
@@ -23,17 +17,21 @@ struct ImportUi {
     error: RwSignal<Option<String>>,
     selected_filename: RwSignal<Option<String>>,
     progress: RwSignal<Option<String>>,
-    on_activity_update: Callback<ActivityUpdate>,
+    on_activity: Callback<ActivityEntry>,
 }
 
 #[component]
-pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>, can_clear: Signal<bool>) -> impl IntoView {
+pub fn ImportPanel(
+    on_activity: Callback<ActivityEntry>,
+    on_clear: Callback<()>,
+    can_clear: Signal<bool>,
+) -> impl IntoView {
     let ui = ImportUi {
         is_importing: RwSignal::new(false),
         error: RwSignal::new(None::<String>),
         selected_filename: RwSignal::new(None::<String>),
         progress: RwSignal::new(None::<String>),
-        on_activity_update,
+        on_activity,
     };
 
     let is_importing = ui.is_importing;
@@ -104,7 +102,7 @@ pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>, can_clear: Sign
                         "Delete all locally stored activities and their tracks? This cannot be undone.",
                     );
                     if confirmed.unwrap_or(false) {
-                        on_activity_update.run(ActivityUpdate::Clear);
+                        on_clear.run(());
                     }
                 }
             >
@@ -242,15 +240,10 @@ fn emit_activity(outcome: ImportEntryOutcome, ui: &ImportUi) {
     match outcome {
         ImportEntryOutcome::Reconciled { activity, track }
         | ImportEntryOutcome::TrackOnly { activity, track } => {
-            ui.on_activity_update
-                .run(ActivityUpdate::Append(ActivityEntry::new(
-                    activity,
-                    Some(track),
-                )));
+            ui.on_activity.run(ActivityEntry::new(activity, Some(track)));
         }
         ImportEntryOutcome::MetadataOnly { activity, .. } => {
-            ui.on_activity_update
-                .run(ActivityUpdate::Append(ActivityEntry::new(activity, None)));
+            ui.on_activity.run(ActivityEntry::new(activity, None));
         }
         ImportEntryOutcome::Duplicate { path } => {
             ui.error.set(Some(format!("Duplicate activity at {path}.")));
@@ -260,4 +253,3 @@ fn emit_activity(outcome: ImportEntryOutcome, ui: &ImportUi) {
         }
     }
 }
-

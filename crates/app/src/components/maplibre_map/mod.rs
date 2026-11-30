@@ -104,8 +104,16 @@ pub fn MapLibreMap(
             let entries = active_entries.get();
             if current_status == MapStatus::Ready {
                 if let Some(map) = handle.get_map() {
+                    // Diagnostic timing: Rust-side serialization plus the
+                    // adapter call; MapLibre's own parse/retile runs after.
+                    let started = js_sys::Date::now();
                     let geojson = geojson::entries_to_geojson(&entries);
                     map.set_tracks(&geojson, &activity_colors);
+                    log::info!(
+                        "map track update for {} entries took {:.0} ms",
+                        entries.len(),
+                        js_sys::Date::now() - started
+                    );
                 }
             }
         }

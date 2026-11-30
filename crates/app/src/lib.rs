@@ -6,7 +6,6 @@ mod components;
 pub mod filter;
 pub mod format;
 mod pages;
-pub(crate) mod persistence;
 pub(crate) mod selection;
 pub(crate) mod utils;
 
