@@ -1,0 +1,17 @@
+[package]
+name = "exercise-storage"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+exercise-domain = { path = "../domain" }
+idb = "0.6"
+js-sys = "0.3"
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+serde = { version = "1", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+wasm-bindgen = "0.2"
+
+[dev-dependencies]
+chrono = "0.4"
+serde_json = "1"

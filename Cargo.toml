@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/app", "crates/domain", "crates/import"]
+members = ["crates/app", "crates/domain", "crates/import", "crates/storage"]
 default-members = ["crates/app"]
 
 [profile.release]

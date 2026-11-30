@@ -25,7 +25,7 @@ struct ImportUi {
 }
 
 #[component]
-pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>) -> impl IntoView {
+pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>, can_clear: Signal<bool>) -> impl IntoView {
     let ui = ImportUi {
         is_importing: RwSignal::new(false),
         error: RwSignal::new(None::<String>),
@@ -92,6 +92,22 @@ pub fn ImportPanel(on_activity_update: Callback<ActivityUpdate>) -> impl IntoVie
                     }
                 }}
             </div>
+
+            <button
+                type="button"
+                class="clear-data-button"
+                disabled=move || is_importing.get() || !can_clear.get()
+                on:click=move |_| {
+                    let confirmed = leptos::prelude::window().confirm_with_message(
+                        "Delete all locally stored activities and their tracks? This cannot be undone.",
+                    );
+                    if confirmed.unwrap_or(false) {
+                        on_activity_update.run(ActivityUpdate::Clear);
+                    }
+                }
+            >
+                "Clear stored data"
+            </button>
         </section>
     }
 }
@@ -128,7 +144,6 @@ fn start_import(files: &[File], ui: &ImportUi) {
     }));
     ui.error.set(None);
     ui.progress.set(Some("Preparing selected files…".into()));
-    ui.on_activity_update.run(ActivityUpdate::Clear);
     ui.is_importing.set(true);
 }
 

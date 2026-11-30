@@ -8,6 +8,7 @@ edition = "2024"
 [dependencies]
 exercise-domain = { path = "../domain" }
 exercise-import = { path = "../import" }
+exercise-storage = { path = "../storage" }
 leptos = { version = "0.8", features = ["csr"] }
 leptos_meta = { version = "0.8" }
 leptos_router = { version = "0.8" }

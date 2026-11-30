@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use crate::{
     components::{
         activity_table::ActivityTable,
@@ -9,8 +11,10 @@ use crate::{
     selection::{IncludedMap, is_included},
 };
 use exercise_domain::{ActivityEntry, ActivityId};
+use exercise_storage::{Storage, StorageError};
 use indexmap::{IndexMap, IndexSet};
 use leptos::prelude::*;
+use leptos::task::spawn_local;
 
 #[component]
 pub fn Home() -> impl IntoView {
@@ -20,22 +24,92 @@ pub fn Home() -> impl IntoView {
     // Write sites are documented on `IncludedMap`.
     let included: RwSignal<IncludedMap> = RwSignal::new(IndexMap::new());
 
+    // Persistence handle; `None` until the local database has opened.
+    let storage: RwSignal<Option<Rc<Storage>>, LocalStorage> = RwSignal::new_local(None);
+    let storage_error: RwSignal<Option<String>> = RwSignal::new(None);
+    // Imports that arrived before the database finished opening.
+    let pending: RwSignal<Vec<ActivityEntry>> = RwSignal::new(Vec::new());
+    // Set when the user cleared data while the database was still opening.
+    let clear_requested: RwSignal<bool> = RwSignal::new(false);
+
+    // Load previously imported activities so a refresh retains them.
+    spawn_local(async move {
+        let opened = async {
+            let storage = Storage::open().await?;
+            let entries = storage.load_entries().await?;
+            Result::<_, StorageError>::Ok((storage, entries))
+        }
+        .await;
+
+        match opened {
+            Ok((database, entries)) => {
+                for entry in entries {
+                    let activity_id = entry.activity.id.clone();
+                    let show_by_default = entry.is_completed();
+                    activities.update(|items| {
+                        items.entry(activity_id.clone()).or_insert(entry.clone());
+                    });
+                    included.update(|map| {
+                        map.entry(activity_id).or_insert(show_by_default);
+                    });
+                }
+
+                if clear_requested.get_untracked() {
+                    if let Err(error) = database.clear().await {
+                        report_storage_error("Stored activities could not be removed", error, storage_error);
+                    }
+                }
+                let database = Rc::new(database);
+                storage.set(Some(database.clone()));
+                let queued = pending.get_untracked();
+                pending.set(Vec::new());
+                if !queued.is_empty() {
+                    persist_entries(database, queued, storage_error);
+                }
+            }
+            Err(error) => report_storage_error(
+                "Local storage is unavailable",
+                error,
+                storage_error,
+            ),
+        }
+    });
+
     let on_activity_update = Callback::new(move |update| match update {
         ActivityUpdate::Clear => {
             activities.set(IndexMap::new());
             filters.set(ActivityFilters::default());
             included.set(IndexMap::new());
+            pending.set(Vec::new());
+            match storage.get_untracked() {
+                Some(storage) => spawn_local(async move {
+                    if let Err(error) = storage.clear().await {
+                        report_storage_error(
+                            "Stored activities could not be removed",
+                            error,
+                            storage_error,
+                        );
+                    }
+                }),
+                // The database is still opening; remember the request.
+                None => clear_requested.set(true),
+            }
         }
         ActivityUpdate::Append(entry) => {
             let activity_id = entry.activity.id.clone();
             let show_by_default = entry.is_completed();
             activities.update(|items| {
-                items.insert(activity_id.clone(), entry);
+                items.insert(activity_id.clone(), entry.clone());
             });
             included.update(|map| {
                 // Seed the default on first sight only; user choices survive re-imports.
                 map.entry(activity_id).or_insert(show_by_default);
             });
+
+            match storage.get_untracked() {
+                Some(storage) => persist_entries(storage, vec![entry], storage_error),
+                None => pending.update(|pending| pending.push(entry)),
+            }
         }
     });
 
@@ -54,6 +128,7 @@ pub fn Home() -> impl IntoView {
     });
 
     let has_activities = move || !activities_read.with(|v| v.is_empty());
+    let storage_error_message = move || storage_error.get().unwrap_or_default();
 
     view! {
         <main class="page-shell">
@@ -61,7 +136,13 @@ pub fn Home() -> impl IntoView {
                 <h1>"Exercise heatmap"</h1>
             </header>
 
-            <ImportPanel on_activity_update=on_activity_update />
+            <ImportPanel on_activity_update=on_activity_update can_clear=Signal::derive(has_activities) />
+
+            <Show when=move || storage_error.get().is_some()>
+                <div class="storage-warning" role="alert">
+                    {storage_error_message}
+                </div>
+            </Show>
 
             <Show when=has_activities>
                 <FilterPanel activities=activities_read filters=filters />
@@ -155,4 +236,33 @@ fn active_entries(
         })
         .cloned()
         .collect::<Vec<_>>()
+}
+
+/// Writes entries to the local database in the background, surfacing a
+/// non-fatal warning when persistence fails.
+fn persist_entries(
+    storage: Rc<Storage>,
+    entries: Vec<ActivityEntry>,
+    storage_error: RwSignal<Option<String>>,
+) {
+    spawn_local(async move {
+        if let Err(error) = storage.put_entries(&entries).await {
+            report_storage_error(
+                "Some imported activities could not be saved for future sessions",
+                error,
+                storage_error,
+            );
+        }
+    });
+}
+
+fn report_storage_error(
+    context: &str,
+    error: StorageError,
+    storage_error: RwSignal<Option<String>>,
+) {
+    log::error!("{context}: {error}");
+    storage_error.set(Some(format!(
+        "{context}: {error}. Imported activities already shown remain available until you close the page."
+    )));
 }
