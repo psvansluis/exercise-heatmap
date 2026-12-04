@@ -4,9 +4,9 @@ use serde_wasm_bindgen::Serializer;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
-use crate::colors::ActivityColors;
 use super::geojson::TrackDiff;
 use super::options::MapOptions;
+use crate::colors::ActivityColors;
 
 const ADAPTER_GLOBAL: &str = "exerciseMapLibre";
 
@@ -83,6 +83,18 @@ impl Map {
                 .serialize(&Serializer::new().serialize_maps_as_objects(true))
         {
             let _ = update_tracks.call3(&api, &self.0, &js_data, &js_colors);
+        }
+    }
+
+    pub(crate) fn update_center(&self, center: [f64; 2]) {
+        if let Ok(api) = maplibre_api()
+            && let Ok(update_center) = api_function(&api, "updateCenter")
+        {
+            let _ = update_center.call2(
+                &api,
+                &self.0,
+                &serde_wasm_bindgen::to_value(&center).unwrap(),
+            );
         }
     }
 

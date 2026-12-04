@@ -23,6 +23,7 @@ pub fn ActivityTable(
     activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
     included: RwSignal<IncludedMap>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
+    set_map_center: WriteSignal<Option<[f64; 2]>>,
 ) -> impl IntoView {
     // One write-site for `included`, fed by row checkbox events.
     let on_toggle = Callback::new(move |(id, checked): (ActivityId, bool)| {
@@ -63,7 +64,7 @@ pub fn ActivityTable(
                         // toggles never re-run the diff.
                         each=move || activities.with(|entries| sorted_ids(entries, sort.get()))
                         key=|id: &ActivityId| id.clone()
-                        children=row_children(activities, included, filtered_ids, on_toggle)
+                        children=row_children(activities, included, filtered_ids, on_toggle, set_map_center)
                     />
                 </tbody>
             </table>
@@ -98,14 +99,14 @@ fn row_children(
     included: RwSignal<IncludedMap>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
     on_toggle: Callback<(ActivityId, bool)>,
+    set_map_center: WriteSignal<Option<[f64; 2]>>,
 ) -> impl Fn(ActivityId) -> AnyView + Send + Clone + 'static {
     move |id: ActivityId| {
         let included_id = id.clone();
         // One input per row: both the display cells and the track cell derive
         // from this memo, which skips notification on unchanged values.
         let entry_id = id.clone();
-        let entry =
-            Memo::new(move |_| activities.with(|entries| entries.get(&entry_id).cloned()));
+        let entry = Memo::new(move |_| activities.with(|entries| entries.get(&entry_id).cloned()));
         let included_row = move || included.with(|map| is_included(map, &included_id));
         view! {
             <ActivityRow
@@ -113,6 +114,7 @@ fn row_children(
                 entry=entry
                 included=included_row
                 on_toggle=on_toggle
+                set_map_center=set_map_center
                 filtered_ids=filtered_ids
             />
         }

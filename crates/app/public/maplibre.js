@@ -101,4 +101,14 @@ function updateTracks(map, diff, colors) {
   source.updateData(diff);
 }
 
-globalThis.exerciseMapLibre = { createMap, mapLoaded, removeMap, updateTracks };
+function updateCenter(map, center) {
+  map.setCenter(center);
+}
+
+globalThis.exerciseMapLibre = {
+  createMap,
+  mapLoaded,
+  removeMap,
+  updateTracks,
+  updateCenter,
+};

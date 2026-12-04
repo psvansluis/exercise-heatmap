@@ -19,12 +19,20 @@ pub fn Home() -> impl IntoView {
     let filters = RwSignal::new(ActivityFilters::default());
     // Write sites are documented on `IncludedMap`.
     let included: RwSignal<IncludedMap> = RwSignal::new(IndexMap::new());
+    let map_center: RwSignal<Option<[f64; 2]>> = RwSignal::new(Option::None);
+    let (map_center_read, map_center_write) = map_center.split();
 
     // Applies activity changes from the provider. Batches arrive together
     // so Leptos coalesces the downstream filter, table, and map updates
     // into a single pass per batch.
     let on_activity_update = Callback::new(move |update| {
-        handle_activity_update(update, activities_write, filters, included)
+        handle_activity_update(
+            update,
+            activities_write,
+            filters,
+            included,
+            map_center_write,
+        )
     });
 
     // The provider sizes storage batches and decides whether clearing can
@@ -57,8 +65,8 @@ pub fn Home() -> impl IntoView {
 
             <Show when=has_activities>
                 <FilterPanel activities=activities_read filters=filters />
-                <ActivityTable activities=activities_read filtered_ids=filtered_ids included=included />
-                <MapWrapper active_entries=active_entries />
+                <ActivityTable activities=activities_read filtered_ids=filtered_ids included=included set_map_center=map_center_write />
+                <MapWrapper active_entries=active_entries map_center=map_center_read />
             </Show>
 
             <footer class="page-footer card-frame">
@@ -69,9 +77,16 @@ pub fn Home() -> impl IntoView {
 }
 
 #[component]
-fn MapWrapper(active_entries: Signal<Vec<ActivityEntry>>) -> impl IntoView {
-    // The first usable map center among the active entries, if any.
-    let map_center = Memo::new(move |_| active_entries.with(|entries| first_map_center(entries)));
+fn MapWrapper(
+    active_entries: Signal<Vec<ActivityEntry>>,
+    map_center: ReadSignal<Option<[f64; 2]>>,
+) -> impl IntoView {
+    // The center starts as the first usable coordinate among the active
+    // entries and moves to a thumbnail's location on click; the map reacts
+    // to the signal through its `center` prop. Tracking is intentional:
+    // clicking a thumbnail updates `map_center`, and the map must move.
+    // The center is an `Option`, so clearing the activities (`None`) never
+    // panics; `MapLibreMap` skips `None` and the `Show` below unmounts it.
 
     view! {
         <Show
@@ -95,16 +110,7 @@ fn MapWrapper(active_entries: Signal<Vec<ActivityEntry>>) -> impl IntoView {
                 }
             }
         >
-            {move || {
-                // Untracked: the map must survive changes to the entries (it
-                // reacts to them through its own prop). Show only re-creates
-                // this closure when `when` flips, and that is the only moment
-                // the center should be re-snapshotted.
-                let center = map_center
-                    .get_untracked()
-                    .expect("Show's `when` guarantees a center exists");
-                view! { <MapLibreMap center=center active_entries=active_entries /> }
-            }}
+            <MapLibreMap center=map_center.into() active_entries=active_entries />
         </Show>
     }
 }
@@ -154,18 +160,25 @@ fn handle_activity_update(
     activities: WriteSignal<IndexMap<ActivityId, ActivityEntry>>,
     filters: RwSignal<ActivityFilters>,
     included: RwSignal<IncludedMap>,
+    map_center: WriteSignal<Option<[f64; 2]>>,
 ) {
     match update {
         ActivityUpdate::Clear => {
             activities.set(IndexMap::new());
             filters.set(ActivityFilters::default());
             included.set(IndexMap::new());
+            map_center.set(Option::None);
         }
         ActivityUpdate::Extend(entries) => {
+            map_center.update(|center| {
+                if center.is_none() {
+                    *center = first_map_center(&entries);
+                }
+            });
             for entry in entries {
                 let activity_id = entry.activity.id.clone();
                 let show_by_default = entry.is_completed();
-                activities.update(|items| {
+                activities.update(|items: &mut IndexMap<ActivityId, ActivityEntry>| {
                     items.insert(activity_id.clone(), entry.clone());
                 });
                 included.update(|map| {

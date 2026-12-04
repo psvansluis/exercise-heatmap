@@ -74,10 +74,9 @@ pub(super) fn TrackThumbnail(entry: ActivityEntry) -> impl IntoView {
 /// length on the other axis.
 pub(super) fn track_thumbnail_path(track: &Track) -> Option<String> {
     let sampled = downsample(track.valid_points().collect::<Vec<_>>());
-    if sampled.len() < 2 {
+    let (Some(first), Some(_second)) = (sampled.first(), sampled.get(1)) else {
         return None;
-    }
-    let first = &sampled[0];
+    };
 
     let (min_lon, max_lon, min_lat, max_lat) = sampled.iter().fold(
         (

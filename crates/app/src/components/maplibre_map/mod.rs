@@ -15,7 +15,6 @@ use adapter::Map;
 use options::MapOptions;
 use status::{MapStatus, unavailable_message};
 
-const DEFAULT_CENTER: [f64; 2] = [4.895, 52.37];
 const DEFAULT_ZOOM: f64 = 10.0;
 const DEFAULT_MIN_ZOOM: f64 = 2.0;
 const DEFAULT_MAX_ZOOM: f64 = 19.0;
@@ -28,9 +27,9 @@ const DEFAULT_LOAD_TIMEOUT_MS: u32 = 15_000;
 // modules below own the renderer bridge and the load lifecycle.
 #[component]
 pub fn MapLibreMap(
-    /// Center of the map as `[longitude, latitude]`.
-    #[prop(default = DEFAULT_CENTER)]
-    center: [f64; 2],
+    /// Center of the map as `[longitude, latitude]`; `None` while no
+    /// activity has provided a center yet, in which case moves are skipped.
+    center: Signal<Option<[f64; 2]>>,
     #[prop(default = DEFAULT_ZOOM)] zoom: f64,
     #[prop(default = DEFAULT_MIN_ZOOM)] min_zoom: f64,
     #[prop(default = DEFAULT_MAX_ZOOM)] max_zoom: f64,
@@ -59,7 +58,9 @@ pub fn MapLibreMap(
     let handle = lifecycle::MapHandle::new();
 
     let options = Rc::new(MapOptions::openstreetmap(
-        center,
+        // The map is only mounted once a center exists (`MapWrapper`'s
+        // `Show` gates on it); the fallback only covers the transient state.
+        center.get().unwrap_or([0.0, 0.0]),
         zoom,
         min_zoom,
         max_zoom,
@@ -100,7 +101,7 @@ pub fn MapLibreMap(
     // status change. Each run sends only the diff against what the source
     // already shows, so updates cost is proportional to what changed.
     Effect::new({
-        let handle = handle;
+        let handle = handle.clone();
         let mut rendered = IndexMap::<ActivityId, u64>::new();
         move |_| {
             let current_status = status.get();
@@ -114,6 +115,19 @@ pub fn MapLibreMap(
                     if diff.change_count() > 0 {
                         map.update_tracks(&diff, &activity_colors);
                     }
+                }
+            }
+        }
+    });
+
+    Effect::new({
+        let handle = handle;
+        move |_| {
+            if status.get() == MapStatus::Ready {
+                if let Some(map) = handle.get_map()
+                    && let Some(center) = center.get()
+                {
+                    map.update_center(center);
                 }
             }
         }

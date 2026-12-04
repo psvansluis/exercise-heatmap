@@ -62,6 +62,7 @@ pub(super) fn ActivityRow(
     entry: Memo<Option<ActivityEntry>>,
     included: impl Fn() -> bool + Send + Sync + 'static,
     on_toggle: Callback<(ActivityId, bool)>,
+    set_map_center: WriteSignal<Option<[f64; 2]>>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
     let element_id = id.0.clone();
@@ -78,6 +79,23 @@ pub(super) fn ActivityRow(
     let row = Memo::new(move |_| entry.with(|e| e.as_ref().map(ActivityTableRow::new)));
     let aria_label = move || row.with(|r| r.as_ref().map(|r| format!("Include {} on map", r.name)));
     let disabled = move || row.with(|r| r.as_ref().is_none_or(|r| !r.can_include_on_map));
+    let on_click_track = move |_| {
+        entry.with(|e| {
+            let Some(entry) = e.as_ref() else {
+                return;
+            };
+
+            let Some(track) = entry.track.as_ref() else {
+                return;
+            };
+
+            let Some(point) = track.points.iter().find(|p| p.has_valid_coordinates()) else {
+                return;
+            };
+
+            set_map_center.set(Some([point.longitude, point.latitude]));
+        });
+    };
     // The value cells are one dynamic chunk, rebuilt whenever the row memo
     // changes — which, via `PartialEq`, only happens when a displayed value
     // changed. The checkbox and the track cell stay outside it: the checkbox
@@ -103,7 +121,9 @@ pub(super) fn ActivityRow(
         entry.get().map(|entry| {
             view! {
                 <td class="activity-track-cell">
+                <button on:click=on_click_track>
                     <TrackThumbnail entry />
+                </button>
                 </td>
             }
         })
