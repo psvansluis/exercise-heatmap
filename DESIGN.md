@@ -106,6 +106,7 @@ Exercise Explorer adopts the focused, rugged atmosphere of an analog military fi
 The personality balances utilitarian discipline with tactile nostalgia: slightly rounded corners (8–14px) that feel like stamped sheet metal or trimmed card stock, paper-ground warmth (`#e8e0d4`), ink-blue darks (`#1a1e2e`), and creamy highlights (`#faf5eb`).
 
 **Key Characteristics:**
+
 - Earthy olive drab (`#4a5536`) and warm brown (`#6b5340`) form structural furniture
 - Signal orange (`#d4682a`) commands attention on hover, selection, and active states
 - Creamy parchment card backgrounds (`#f0ead8`) invoke index cards from a field cabinet
@@ -117,15 +118,18 @@ The personality balances utilitarian discipline with tactile nostalgia: slightly
 An earthbound military palette: olive drab and canvas earth punctuated by tactical signal orange.
 
 ### Primary
+
 - **Olive Drab** (#4a5536): The standard uniform tone. Primary buttons at rest, slider fills, and core controls.
 - **Olive Deep** (#3b4429): Deeper shade for active pressed states and shadows.
 - **Signal Orange** (#d4682a): The tactical high-contrast accent. Used on hover states, keyboard focus indicators, and text selection.
 
 ### Secondary
+
 - **Army Brown** (#6b5340): Table headers, filter value readout, status accents.
 - **Khaki** (#c4a870): Warm tan highlights, scrollbar tracks, and border accents.
 
 ### Neutral
+
 - **Ink Blue-Black** (#1a1e2e): Primary typography on light surfaces. Deep ink with a cold, blue undertone.
 - **Cream White** (#faf5eb): Light text and iconography against dark elements.
 - **Parchment** (#f0ead8): Index card backgrounds for panels, cards, and modal sheets.
@@ -136,6 +140,7 @@ An earthbound military palette: olive drab and canvas earth punctuated by tactic
 - **Rail Tan** (#d8ceb4): Track rail and map stage background.
 
 ### Map Activity Colors
+
 - **Run** (#e0523c): Signal red-orange.
 - **Ride** (#2564eb): Tactical blue.
 - **Walk** (#0d9489): Recon teal.
@@ -143,6 +148,7 @@ An earthbound military palette: olive drab and canvas earth punctuated by tactic
 - **Default** (#7c3aed): Field violet.
 
 ### Named Rules
+
 - **The Signal Orange Rule.** Signal Orange is exclusively an active/interactive state color (hover, focus, selection). It never appears as a resting background or static decoration.
 - **The Ink & Cream Rule.** Dark text on light backgrounds is always tinted blue-black (`#1a1e2e`). Light text on dark surfaces is always creamy off-white (`#faf5eb`), never stark digital `#ffffff`.
 
@@ -154,6 +160,7 @@ An earthbound military palette: olive drab and canvas earth punctuated by tactic
 **Character:** Mechanical typewriter strikes meet clear field manual typesetting. Headings look typed through a well-inked ribbon with analog bleed and slight mechanical irregularities. Data tables and descriptive copy remain crisp and legible in Inter.
 
 ### Hierarchy
+
 - **Display** (Special Elite, clamp(2.6rem, 7vw, 5.4rem), line-height 1.05, tracking -0.02em): Hero page title.
 - **Headline** (Special Elite, clamp(1.4rem, 3vw, 1.9rem), line-height 1.2): Section panel titles ("Import activity files", "Filters").
 - **Table Header / Operational Label** (Special Elite, 0.74rem, tracking 0.03em): Column headers and technical status labels.
@@ -171,6 +178,7 @@ On mobile viewports (≤600px), margins tighten to 14px horizontal gutter, form 
 Subtle ambient shadowing with warm olive-ground undertones (`rgba(58, 62, 50, ...)`). Depth implies stacked heavy card stock rather than digital floating sheets.
 
 ### Shadow Vocabulary
+
 - **Card ambient** (`0 18px 50px rgba(58, 62, 50, 0.08)`): Import and filter panels.
 - **Map panel** (`0 24px 70px rgba(58, 62, 50, 0.12), 0 2px 8px rgba(58, 62, 50, 0.05)`): Deepest two-stage elevation.
 - **Dropdown / Menu** (`0 8px 24px rgba(58, 62, 50, 0.12)`): Floating options lists.
@@ -185,18 +193,22 @@ Subtle ambient shadowing with warm olive-ground undertones (`rgba(58, 62, 50, ..
 ## Components
 
 ### Buttons
+
 - **Primary:** Olive Drab background (`#4a5536`), Cream White text (`#faf5eb`), 8px radius, 46px min-height.
 - **Hover:** Rapidly shifts to Signal Orange (`#d4682a`) with smooth 0.15s transition.
 - **Focus:** 2px solid Signal Orange outline with 2px offset.
 
 ### Filing Cards
+
 - **Index Card Surface:** Parchment cream (`#f0ead8`), framed by a 1px Divider Tan stroke (`#c8b898`).
 
 ### Data Tables
+
 - **Header:** Sticky top with Header Tint (`#ece4d4`), Army Brown typed labels (`Special Elite`).
 - **Rows:** 12px 14px padding, separated by `#d8ceb8`. Hover row reveals subtle khaki tint (`rgba(196, 168, 112, 0.1)`).
 
 ### Range Sliders
+
 - **Rail:** 4px height in Rail Tan (`#d8ceb4`).
 - **Fill:** 4px height in Olive Drab (`#4a5536`).
 - **Thumb:** 14px Cream White disc bound with 2px solid Ink Blue-Black stroke.
@@ -204,12 +216,14 @@ Subtle ambient shadowing with warm olive-ground undertones (`rgba(58, 62, 50, ..
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** use Signal Orange (#d4682a) as the high-visibility hover/active state on controls.
 - **Do** ensure headings use `Special Elite` for that analog field typewriter presence.
 - **Do** keep text on light parchment colored in deep blue-black (#1a1e2e).
 - **Do** style browser chrome (selection highlight, scrollbar, focus ring) to match the earth-and-orange palette.
 
 ### Don't:
+
 - **Don't** use pure stark white (#ffffff) or pure black (#000000) anywhere in the interface.
 - **Don't** add decorative kickers/eyebrows above section headings.
 - **Don't** use Signal Orange as a static resting background.
@@ -232,20 +246,20 @@ The application should support activity history worldwide and hundreds of activi
 
 ## 2. Confirmed product and architecture decisions
 
-| Area | Status | Decision |
-|---|---|---|
-| Initial import | Confirmed | Import a full Strava data-export ZIP in the browser for MVP. |
-| Later source | Confirmed direction | Garmin Personal API may be considered after MVP; it is not an MVP dependency. |
-| Scale | Confirmed | Plan for hundreds of historical activities. |
-| Geographic scope | Confirmed | Support activities everywhere. |
-| Map loading | Confirmed | Load/query only activities that occurred in the current map range. |
-| MVP activity fields | Confirmed | Coordinates, distance, duration, activity datetime, and activity type. |
-| Client-side boundary | Confirmed | No application backend; static hosting serves application files only. User activity data is not sent to that host. |
-| Frontend | Confirmed | Leptos. |
-| Map choice | Confirmed | OpenStreetMap (OSM) data/ecosystem. |
-| Local persistence | Confirmed | IndexedDB. |
-| Backup | Confirmed | User-controlled export. |
-| Implementation sequence | Confirmed | Deliver the feature groups in the phased order below. |
+| Area                    | Status              | Decision                                                                                                           |
+| ----------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Initial import          | Confirmed           | Import a full Strava data-export ZIP in the browser for MVP.                                                       |
+| Later source            | Confirmed direction | Garmin Personal API may be considered after MVP; it is not an MVP dependency.                                      |
+| Scale                   | Confirmed           | Plan for hundreds of historical activities.                                                                        |
+| Geographic scope        | Confirmed           | Support activities everywhere.                                                                                     |
+| Map loading             | Confirmed           | Load/query only activities that occurred in the current map range.                                                 |
+| MVP activity fields     | Confirmed           | Coordinates, distance, duration, activity datetime, and activity type.                                             |
+| Client-side boundary    | Confirmed           | No application backend; static hosting serves application files only. User activity data is not sent to that host. |
+| Frontend                | Confirmed           | Leptos.                                                                                                            |
+| Map choice              | Confirmed           | OpenStreetMap (OSM) data/ecosystem.                                                                                |
+| Local persistence       | Confirmed           | IndexedDB.                                                                                                         |
+| Backup                  | Confirmed           | User-controlled export.                                                                                            |
+| Implementation sequence | Confirmed           | Deliver the feature groups in the phased order below.                                                              |
 
 The conversation also selected Rust/WASM for the application’s business logic and named MapLibre GL JS as the proposed map renderer. It proposed GitHub Pages and Trunk as deployment/build choices. These are carried forward as **recommendations** in this document, rather than treating every implementation detail as a user-confirmed commitment.
 
@@ -357,13 +371,13 @@ The sample archive is user data and should remain a local fixture; do not add it
 
 ### Suggested object stores
 
-| Store | Key | Contents |
-|---|---|---|
-| `activities` | `ActivityId` | metadata and derived bounding box |
-| `tracks` | `ActivityId` | ordered points, optionally chunked for long tracks |
-| `spatial_index` | implementation key | rebuildable spatial index or bbox cells |
-| `street_network` | region/tile key | cached OSM-derived network geometry and source/version metadata |
-| `settings` | setting key | preferences and schema version |
+| Store            | Key                | Contents                                                        |
+| ---------------- | ------------------ | --------------------------------------------------------------- |
+| `activities`     | `ActivityId`       | metadata and derived bounding box                               |
+| `tracks`         | `ActivityId`       | ordered points, optionally chunked for long tracks              |
+| `spatial_index`  | implementation key | rebuildable spatial index or bbox cells                         |
+| `street_network` | region/tile key    | cached OSM-derived network geometry and source/version metadata |
+| `settings`       | setting key        | preferences and schema version                                  |
 
 Keep the index rebuildable from activity/track data. Consider storing a compact grid/H3-like cell index or R-tree only after measuring IndexedDB query cost; the number of activities is in the hundreds, so a simple bounding-box index may be adequate initially.
 
@@ -486,16 +500,16 @@ The confirmed privacy boundary is “no personal activity data reaches the stati
 
 ## 13. Open technical spikes and product questions
 
-| Question | Why it matters | Spike / decision gate |
-|---|---|---|
-| FIT parser compatibility with `wasm32-unknown-unknown` | Candidate crates may use unsupported APIs or inflate WASM. | Compile and parse a small FIT fixture in browser WASM; inspect license, bundle size, error handling, and `.fit.gz` decompression path. Keep parser behind adapter. |
-| Overpass CORS and rate limits | Browser fetch may be blocked or constrained, and shared instances may throttle. | Test from actual static origin against candidate instances; record CORS, query limits, timeouts, terms, cache policy. Decide whether optional user-supplied extract import is needed. |
-| Trackpoint timestamps | MVP says activity datetime but not explicitly per-point timestamps. | Preserve timestamps when available, but allow absent values. Confirm whether pace/time-colored route visualization is a near-term requirement before expanding UI or requiring timestamps. |
-| Strava export shape variation | CSV columns and file naming can vary; archives may contain compressed files. | Inspect archive metadata formats with anonymized samples; make parsers tolerant and version-independent. |
-| IndexedDB Rust interface | Wrapper ergonomics, transaction semantics, and WASM support differ. | Prototype atomic batch import and backup with candidate wrapper vs a tiny JS adapter; select the thinnest maintainable boundary. |
-| OSM map tile/style provider | Public OSM tile server has policy limits; vector providers have different cost/privacy terms. | Select before public launch based on attribution, terms, privacy, reliability, and expected traffic. |
-| Coverage tolerance and eligible network | GPS precision and OSM tagging change the score. | Build a small labeled evaluation area; tune thresholds and report uncertainty before presenting a percentage. |
-| GitHub Pages SPA path and build configuration | GitHub Pages and a GitHub Actions deployment pipeline are confirmed; project sites are hosted below the account root and Rust/WASM output needs correct asset paths and MIME handling. | In Phase 0, build and deploy a landing-page SPA through Actions; verify the repository base path, generated asset/WASM URLs, direct navigation behavior, and Pages configuration. Keep Trunk as the proposed build tool until the repository build proves it fits. |
+| Question                                               | Why it matters                                                                                                                                                                         | Spike / decision gate                                                                                                                                                                                                                                              |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| FIT parser compatibility with `wasm32-unknown-unknown` | Candidate crates may use unsupported APIs or inflate WASM.                                                                                                                             | Compile and parse a small FIT fixture in browser WASM; inspect license, bundle size, error handling, and `.fit.gz` decompression path. Keep parser behind adapter.                                                                                                 |
+| Overpass CORS and rate limits                          | Browser fetch may be blocked or constrained, and shared instances may throttle.                                                                                                        | Test from actual static origin against candidate instances; record CORS, query limits, timeouts, terms, cache policy. Decide whether optional user-supplied extract import is needed.                                                                              |
+| Trackpoint timestamps                                  | MVP says activity datetime but not explicitly per-point timestamps.                                                                                                                    | Preserve timestamps when available, but allow absent values. Confirm whether pace/time-colored route visualization is a near-term requirement before expanding UI or requiring timestamps.                                                                         |
+| Strava export shape variation                          | CSV columns and file naming can vary; archives may contain compressed files.                                                                                                           | Inspect archive metadata formats with anonymized samples; make parsers tolerant and version-independent.                                                                                                                                                           |
+| IndexedDB Rust interface                               | Wrapper ergonomics, transaction semantics, and WASM support differ.                                                                                                                    | Prototype atomic batch import and backup with candidate wrapper vs a tiny JS adapter; select the thinnest maintainable boundary.                                                                                                                                   |
+| OSM map tile/style provider                            | Public OSM tile server has policy limits; vector providers have different cost/privacy terms.                                                                                          | Select before public launch based on attribution, terms, privacy, reliability, and expected traffic.                                                                                                                                                               |
+| Coverage tolerance and eligible network                | GPS precision and OSM tagging change the score.                                                                                                                                        | Build a small labeled evaluation area; tune thresholds and report uncertainty before presenting a percentage.                                                                                                                                                      |
+| GitHub Pages SPA path and build configuration          | GitHub Pages and a GitHub Actions deployment pipeline are confirmed; project sites are hosted below the account root and Rust/WASM output needs correct asset paths and MIME handling. | In Phase 0, build and deploy a landing-page SPA through Actions; verify the repository base path, generated asset/WASM URLs, direct navigation behavior, and Pages configuration. Keep Trunk as the proposed build tool until the repository build proves it fits. |
 
 Garmin Personal API remains a future investigation. Direct browser integration may encounter CORS, credential, authentication, and provider-policy constraints; no design should assume that a token alone makes it safe or possible. Reassess only after MVP and verify current official provider requirements at that time.
 
