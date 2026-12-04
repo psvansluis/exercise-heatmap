@@ -11,7 +11,7 @@ use exercise_domain::{ActivityEntry, ActivityId};
 use indexmap::{IndexMap, IndexSet};
 use leptos::prelude::*;
 
-use row::{ActivityRow, ActivityTableRow};
+use row::ActivityRow;
 use sort::{
     ActivityCompare, SortState, compare_distance, compare_timer_duration, compare_timestamp,
     next_sort_state, sort_entries,
@@ -89,10 +89,10 @@ fn sorted_ids(
 }
 
 /// Supplies the `children` prop of the tbody `<For>` loop. For each activity
-/// id, builds the row once: the memo re-derives display data when the entry
-/// changes, and the checkbox reads `included` reactively. The row view is
-/// type-erased because `impl Fn(A) -> impl IntoView` signatures cannot carry
-/// the `Send + Clone` bounds the `<For>` children closure needs.
+/// id, builds the row once: the row component derives its display data and
+/// track thumbnail from the entry memo. The row view is type-erased because
+/// `impl Fn(A) -> impl IntoView` signatures cannot carry the `Send + Clone`
+/// bounds the `<For>` children closure needs.
 fn row_children(
     activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
     included: RwSignal<IncludedMap>,
@@ -100,14 +100,9 @@ fn row_children(
     on_toggle: Callback<(ActivityId, bool)>,
 ) -> impl Fn(ActivityId) -> AnyView + Send + Clone + 'static {
     move |id: ActivityId| {
-        let row_id = id.clone();
         let included_id = id.clone();
-        // The row memo re-derives display data when the entry changes; the
-        // entry memo feeds the track cell, which derives its thumbnail from
-        // the entry itself. Both skip notification on unchanged values.
-        let row = Memo::new(move |_| {
-            activities.with(|entries| entries.get(&row_id).map(ActivityTableRow::new))
-        });
+        // One input per row: both the display cells and the track cell derive
+        // from this memo, which skips notification on unchanged values.
         let entry_id = id.clone();
         let entry =
             Memo::new(move |_| activities.with(|entries| entries.get(&entry_id).cloned()));
@@ -115,7 +110,6 @@ fn row_children(
         view! {
             <ActivityRow
                 id=id
-                row=row
                 entry=entry
                 included=included_row
                 on_toggle=on_toggle

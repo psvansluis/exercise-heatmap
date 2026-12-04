@@ -52,14 +52,13 @@ impl ActivityTableRow {
 }
 
 /// A single table row, rendered once per activity id by the keyed `<For>`
-/// loop. Display data is read through the `row` memo and checkbox state
-/// through the `included` getter, so entry updates and toggles reach the row
-/// without rebuilding it. The row reports toggles through `on_toggle` and
-/// never writes signals directly.
+/// loop. The row owns its presentation: display data is derived from the
+/// `entry` memo into `ActivityTableRow`, and the track cell into the
+/// `TrackThumbnail` component, so the caller supplies only the entry. Toggles
+/// are reported through `on_toggle`; the row never writes signals directly.
 #[component]
 pub(super) fn ActivityRow(
     id: ActivityId,
-    row: Memo<Option<ActivityTableRow>>,
     entry: Memo<Option<ActivityEntry>>,
     included: impl Fn() -> bool + Send + Sync + 'static,
     on_toggle: Callback<(ActivityId, bool)>,
@@ -74,6 +73,9 @@ pub(super) fn ActivityRow(
         }
     };
     let is_filtered = move || !filtered_ids.with(|ids| ids.contains(&filter_id));
+    // Pre-formatted display data; via `PartialEq`, the memo only notifies when
+    // a displayed value actually changed.
+    let row = Memo::new(move |_| entry.with(|e| e.as_ref().map(ActivityTableRow::new)));
     let aria_label = move || row.with(|r| r.as_ref().map(|r| format!("Include {} on map", r.name)));
     let disabled = move || row.with(|r| r.as_ref().is_none_or(|r| !r.can_include_on_map));
     // The value cells are one dynamic chunk, rebuilt whenever the row memo
