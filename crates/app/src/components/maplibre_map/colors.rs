@@ -53,6 +53,13 @@ impl ActivityColors {
     pub fn set(&mut self, activity_type: ActivityType, color: TrackColor) {
         self.by_type.insert(activity_type, color);
     }
+
+    /// The colour for `activity_type` as `#rrggbb`, falling back to the
+    /// default colour. Lets non-map surfaces (e.g. track thumbnails) reuse
+    /// the map's per-type palette.
+    pub fn hex_for(&self, activity_type: &ActivityType) -> String {
+        to_hex(self.by_type.get(activity_type).unwrap_or(&self.default))
+    }
 }
 
 impl Default for ActivityColors {

@@ -145,6 +145,15 @@ pub struct Track {
     pub points: Vec<TrackPoint>,
 }
 
+impl Track {
+    /// The points whose coordinates pass [`TrackPoint::has_valid_coordinates`],
+    /// in track order. Presentation code uses this so the validity rule lives
+    /// in exactly one place.
+    pub fn valid_points(&self) -> impl Iterator<Item = &TrackPoint> {
+        self.points.iter().filter(|p| p.has_valid_coordinates())
+    }
+}
+
 /// An activity record together with its optional GPS track.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ActivityEntry {
@@ -263,5 +272,43 @@ mod tests {
         assert!(active.admits(&Some(7.0)));
         assert!(!active.admits(&Some(3.0)));
         assert!(!active.admits(&None));
+    }
+
+    fn point(latitude: f64, longitude: f64) -> TrackPoint {
+        TrackPoint {
+            latitude,
+            longitude,
+            timestamp: None,
+        }
+    }
+
+    #[test]
+    fn valid_points_keeps_only_finite_in_range_coordinates_in_order() {
+        let track = Track {
+            activity_id: ActivityId("test-1".into()),
+            points: vec![
+                point(52.37, 4.89),
+                point(f64::NAN, 4.90),
+                point(91.0, 4.91),
+                point(52.38, 181.0),
+                point(f64::INFINITY, 4.92),
+                point(52.39, 4.93),
+            ],
+        };
+
+        let kept: Vec<(f64, f64)> = track
+            .valid_points()
+            .map(|p| (p.latitude, p.longitude))
+            .collect();
+        assert_eq!(kept, vec![(52.37, 4.89), (52.39, 4.93)]);
+    }
+
+    #[test]
+    fn valid_points_on_empty_track_yields_nothing() {
+        let track = Track {
+            activity_id: ActivityId("test-1".into()),
+            points: Vec::new(),
+        };
+        assert_eq!(track.valid_points().count(), 0);
     }
 }

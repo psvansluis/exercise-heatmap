@@ -8,7 +8,23 @@ use crate::{
 use exercise_domain::{ActivityEntry, ActivityId, ActivityType};
 use indexmap::IndexSet;
 use leptos::prelude::*;
+use std::sync::LazyLock;
 use web_sys::{Event, HtmlInputElement};
+
+use super::thumbnail::{VIEWBOX, track_thumbnail_path};
+use crate::components::maplibre_map::colors::ActivityColors;
+
+/// The map layer's per-type track palette, reused for thumbnail strokes so the
+/// table and the map colour activities identically.
+static TRACK_COLORS: LazyLock<ActivityColors> = LazyLock::new(ActivityColors::default_palette);
+
+/// A drawable route thumbnail for the Track cell: the SVG path inside the
+/// thumbnail view box and the stroke colour for the activity's type.
+#[derive(Clone, PartialEq)]
+pub(super) struct TrackThumbnail {
+    path: String,
+    stroke: String,
+}
 
 /// Presentation data for one row, pre-formatted from the domain entry.
 /// `PartialEq` lets the per-row memo skip notification when an entry update
@@ -21,7 +37,7 @@ pub(super) struct ActivityTableRow {
     distance: String,
     elapsed_duration: String,
     timer_duration: String,
-    status: String,
+    thumbnail: Option<TrackThumbnail>,
     can_include_on_map: bool,
 }
 
@@ -29,11 +45,12 @@ impl ActivityTableRow {
     /// Presentation row for an entry, with all domain values pre-formatted.
     pub(super) fn new(entry: &ActivityEntry) -> Self {
         let can_include = entry.can_include_on_map();
-        let track_status = if can_include {
-            "Track available"
-        } else {
-            "Metadata only"
-        };
+        let thumbnail = entry.track.as_ref().and_then(|track| {
+            track_thumbnail_path(track).map(|path| TrackThumbnail {
+                path,
+                stroke: TRACK_COLORS.hex_for(&entry.activity.activity_type),
+            })
+        });
         Self {
             name: entry.activity.name.as_deref().or_dash(),
             timestamp: entry.activity.started_at.format_or_dash(|t| t.to_rfc3339()),
@@ -50,7 +67,7 @@ impl ActivityTableRow {
                 .activity
                 .timer_duration_seconds
                 .format_or_dash(format_duration),
-            status: track_status.into(),
+            thumbnail,
             can_include_on_map: can_include,
         }
     }
@@ -87,6 +104,30 @@ pub(super) fn ActivityRow(
     // transiently before the For loop removes a row whose entry was deleted.
     let cells = move || {
         row.get().map(|r| {
+            let track_cell = match r.thumbnail {
+                Some(thumbnail) => view! {
+                    <svg
+                        class="track-thumb"
+                        viewBox=VIEWBOX
+                        role="img"
+                        aria-label="Route preview"
+                    >
+                        <path d=thumbnail.path stroke=thumbnail.stroke />
+                    </svg>
+                }
+                .into_any(),
+                None => view! {
+                    <svg
+                        class="track-thumb track-thumb-empty"
+                        viewBox=VIEWBOX
+                        role="img"
+                        aria-label="No route preview"
+                    >
+                        <rect x="1.5" y="1.5" width="45" height="29" rx="5" />
+                    </svg>
+                }
+                .into_any(),
+            };
             view! {
                 <td>{r.name}</td>
                 <td>{r.timestamp}</td>
@@ -94,7 +135,7 @@ pub(super) fn ActivityRow(
                 <td>{r.distance}</td>
                 <td>{r.elapsed_duration}</td>
                 <td>{r.timer_duration}</td>
-                <td class="activity-result">{r.status}</td>
+                <td class="activity-track-cell">{track_cell}</td>
             }
         })
     };

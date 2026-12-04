@@ -4,6 +4,7 @@
 mod row;
 mod sort;
 mod sortable_header;
+mod thumbnail;
 
 use crate::selection::{IncludedMap, is_included};
 use exercise_domain::{ActivityEntry, ActivityId};

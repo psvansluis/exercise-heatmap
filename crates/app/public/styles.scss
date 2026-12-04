@@ -515,9 +515,28 @@ body {
   }
 }
 
-.activity-result {
-  min-width: 210px;
-  color: var(--olive-muted);
+.activity-track-cell {
+  min-width: 64px;
+
+  .track-thumb {
+    display: block;
+    width: 48px;
+    height: 32px;
+  }
+
+  .track-thumb path {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .track-thumb-empty rect {
+    fill: none;
+    stroke: var(--olive-muted);
+    stroke-dasharray: 3 3;
+    opacity: 0.45;
+  }
 }
 .activity-count {
   margin: 11px 2px 0;
