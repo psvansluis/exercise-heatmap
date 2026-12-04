@@ -8,7 +8,7 @@ use crate::{
     filter::ActivityFilters,
     selection::{IncludedMap, is_included},
 };
-use exercise_domain::{ActivityEntry, ActivityId};
+use exercise_domain::{ActivityEntry, ActivityId, Track};
 use indexmap::{IndexMap, IndexSet};
 use leptos::prelude::*;
 
@@ -117,15 +117,9 @@ fn MapWrapper(
 
 /// The first usable map center among the active entries, if any.
 fn first_map_center(entries: &[ActivityEntry]) -> Option<[f64; 2]> {
-    entries.iter().find_map(|entry| {
-        entry.track.as_ref().and_then(|track| {
-            track
-                .points
-                .iter()
-                .find(|p| p.has_valid_coordinates())
-                .map(|p| [p.longitude, p.latitude])
-        })
-    })
+    entries
+        .iter()
+        .find_map(|e| e.track.as_ref().and_then(Track::first_valid_coordinate))
 }
 
 fn filtered_activity_ids(

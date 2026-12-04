@@ -5,7 +5,7 @@ use crate::{
     format::{OptionDisplayExt, format_distance, format_duration},
     utils::event_element,
 };
-use exercise_domain::{ActivityEntry, ActivityId, ActivityType};
+use exercise_domain::{ActivityEntry, ActivityId, ActivityType, Track};
 use indexmap::IndexSet;
 use leptos::prelude::*;
 use web_sys::{Event, HtmlInputElement};
@@ -74,27 +74,25 @@ pub(super) fn ActivityRow(
         }
     };
     let is_filtered = move || !filtered_ids.with(|ids| ids.contains(&filter_id));
+    // The map coordinate this row's thumbnail centers on, if the track has
+    // any valid point. One derivation drives both the button's disabled
+    // state and its click handler; the thumbnail itself stays purely
+    // presentational.
+    let map_center = Memo::new(move |_| {
+        entry.with(|e| {
+            e.as_ref()
+                .and_then(|e| e.track.as_ref().and_then(Track::first_valid_coordinate))
+        })
+    });
     // Pre-formatted display data; via `PartialEq`, the memo only notifies when
     // a displayed value actually changed.
     let row = Memo::new(move |_| entry.with(|e| e.as_ref().map(ActivityTableRow::new)));
     let aria_label = move || row.with(|r| r.as_ref().map(|r| format!("Include {} on map", r.name)));
     let disabled = move || row.with(|r| r.as_ref().is_none_or(|r| !r.can_include_on_map));
     let on_click_track = move |_| {
-        entry.with(|e| {
-            let Some(entry) = e.as_ref() else {
-                return;
-            };
-
-            let Some(track) = entry.track.as_ref() else {
-                return;
-            };
-
-            let Some(point) = track.points.iter().find(|p| p.has_valid_coordinates()) else {
-                return;
-            };
-
-            set_map_center.set(Some([point.longitude, point.latitude]));
-        });
+        if let Some(center) = map_center.get_untracked() {
+            set_map_center.set(Some(center));
+        }
     };
     // The value cells are one dynamic chunk, rebuilt whenever the row memo
     // changes — which, via `PartialEq`, only happens when a displayed value
@@ -118,12 +116,13 @@ pub(super) fn ActivityRow(
     // The Track cell derives its thumbnail from the entry itself; renders
     // nothing only in the transient `None` state described above.
     let track_cell = move || {
-        entry.get().map(|entry| {
+        let centerable = map_center.get().is_some();
+        entry.get().map(move |entry| {
             view! {
                 <td class="activity-track-cell">
-                <button on:click=on_click_track>
-                    <TrackThumbnail entry />
-                </button>
+                    <button on:click=on_click_track prop:disabled=!centerable aria-label="Center the map on this activity">
+                        <TrackThumbnail entry />
+                    </button>
                 </td>
             }
         })

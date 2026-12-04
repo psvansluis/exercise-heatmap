@@ -152,6 +152,16 @@ impl Track {
     pub fn valid_points(&self) -> impl Iterator<Item = &TrackPoint> {
         self.points.iter().filter(|p| p.has_valid_coordinates())
     }
+
+    /// Longitude/latitude of the first valid point, in track order — the
+    /// natural "jump here" coordinate for map views. `None` when the track is
+    /// missing or has no valid points.
+    pub fn first_valid_coordinate(&self) -> Option<[f64; 2]> {
+        self.points
+            .iter()
+            .find(|p| p.has_valid_coordinates())
+            .map(|p| [p.longitude, p.latitude])
+    }
 }
 
 /// An activity record together with its optional GPS track.
@@ -310,5 +320,23 @@ mod tests {
             points: Vec::new(),
         };
         assert_eq!(track.valid_points().count(), 0);
+    }
+
+    #[test]
+    fn first_valid_coordinate_skips_invalid_points_and_is_lon_lat() {
+        let track = Track {
+            activity_id: ActivityId("test-1".into()),
+            points: vec![point(f64::NAN, 4.90), point(52.37, 4.89)],
+        };
+        assert_eq!(track.first_valid_coordinate(), Some([4.89, 52.37]));
+    }
+
+    #[test]
+    fn first_valid_coordinate_is_none_without_valid_points() {
+        let track = Track {
+            activity_id: ActivityId("test-1".into()),
+            points: vec![point(91.0, 4.91)],
+        };
+        assert_eq!(track.first_valid_coordinate(), None);
     }
 }
