@@ -55,17 +55,22 @@ fn compare_timestamp(x: &Activity, y: &Activity) -> Ordering {
 }
 
 fn compare_timer_duration(x: &Activity, y: &Activity) -> Ordering {
-    cmp_option(x.timer_duration_seconds, y.timer_duration_seconds, |l, r| {
-        l.total_cmp(r)
-    })
+    cmp_option(
+        x.timer_duration_seconds,
+        y.timer_duration_seconds,
+        |l, r| l.total_cmp(r),
+    )
 }
 
 fn compare_distance(x: &Activity, y: &Activity) -> Ordering {
     cmp_option(x.distance_meters, y.distance_meters, |l, r| l.total_cmp(r))
 }
 
+/// Presentation data for one row, pre-formatted from the domain entry.
+/// `PartialEq` lets the per-row memo skip notification when an entry update
+/// does not change any displayed value.
+#[derive(Clone, PartialEq)]
 struct ActivityTableRow {
-    id: ActivityId,
     name: String,
     timestamp: String,
     activity_type: String,
@@ -86,7 +91,6 @@ impl ActivityTableRow {
             "Metadata only"
         };
         Self {
-            id: entry.activity.id.clone(),
             name: entry.activity.name.as_deref().or_dash(),
             timestamp: entry.activity.started_at.format_or_dash(|t| t.to_rfc3339()),
             activity_type: display_activity_type(&entry.activity.activity_type),
@@ -163,19 +167,11 @@ pub fn ActivityTable(
                     </tr>
                 </thead>
                 <tbody>
-                    {move || {
-                        activities.with(|activities| {
-                            included.with(|included| {
-                                activity_rows(
-                                    activities,
-                                    included,
-                                    filtered_ids,
-                                    on_toggle,
-                                    sort.get(),
-                                )
-                            })
-                        })
-                    }}
+                    <For
+                        each=move || activities.with(|entries| sorted_ids(entries, sort.get()))
+                        key=|id: &ActivityId| id.clone()
+                        children=row_children(activities, included, filtered_ids, on_toggle)
+                    />
                 </tbody>
             </table>
         </div>
@@ -186,34 +182,58 @@ pub fn ActivityTable(
 /// order. Missing values order as the smallest value of their column.
 fn sort_entries(entries: &mut [&ActivityEntry], state: SortState) {
     entries.sort_by(|a, b| {
-        state.direction.apply((state.compare)(&a.activity, &b.activity))
+        state
+            .direction
+            .apply((state.compare)(&a.activity, &b.activity))
     });
 }
 
-fn activity_rows(
+/// Row order for the table: the activities map's insertion order, or sorted
+/// by the active sort state. Ties keep insertion order, and missing values
+/// order as the smallest value of their column.
+fn sorted_ids(
     activities: &IndexMap<ActivityId, ActivityEntry>,
-    included: &IncludedMap,
-    filtered_ids: Memo<IndexSet<ActivityId>>,
-    on_toggle: Callback<(ActivityId, bool)>,
     sort: Option<SortState>,
-) -> impl IntoView + use<> {
+) -> Vec<ActivityId> {
     let mut entries: Vec<&ActivityEntry> = activities.values().collect();
     if let Some(state) = sort {
         sort_entries(&mut entries, state);
     }
     entries
         .into_iter()
-        .map(|entry| {
-            view! {
-                <ActivityRow
-                    row=ActivityTableRow::new(entry)
-                    included=is_included(included, &entry.activity.id)
-                    on_toggle=on_toggle
-                    filtered_ids=filtered_ids
-                />
-            }
-        })
-        .collect_view()
+        .map(|entry| entry.activity.id.clone())
+        .collect()
+}
+
+/// Supplies the `children` prop of the tbody `<For>` loop. For each activity
+/// id, builds the row once: the memo re-derives display data when the entry
+/// changes, and the checkbox reads `included` reactively. The row view is
+/// type-erased because `impl Fn(A) -> impl IntoView` signatures cannot carry
+/// the `Send + Clone` bounds the `<For>` children closure needs.
+fn row_children(
+    activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
+    included: RwSignal<IncludedMap>,
+    filtered_ids: Memo<IndexSet<ActivityId>>,
+    on_toggle: Callback<(ActivityId, bool)>,
+) -> impl Fn(ActivityId) -> AnyView + Send + Clone + 'static {
+    move |id: ActivityId| {
+        let row_id = id.clone();
+        let included_id = id.clone();
+        let row = Memo::new(move |_| {
+            activities.with(|entries| entries.get(&row_id).map(ActivityTableRow::new))
+        });
+        let included_row = move || included.with(|map| is_included(map, &included_id));
+        view! {
+            <ActivityRow
+                id=id
+                row=row
+                included=included_row
+                on_toggle=on_toggle
+                filtered_ids=filtered_ids
+            />
+        }
+        .into_any()
+    }
 }
 
 /// A sortable table header. Reads sort state through the `sort` getter so the
@@ -228,7 +248,11 @@ fn SortableHeader(
     on_click: Callback<(&'static str, ActivityCompare)>,
 ) -> impl IntoView {
     let onclick = move |_| on_click.run((label, compare));
-    let direction = move || sort().filter(|state| state.key == label).map(|state| state.direction);
+    let direction = move || {
+        sort()
+            .filter(|state| state.key == label)
+            .map(|state| state.direction)
+    };
     let aria_sort = move || match direction() {
         Some(SortDirection::Ascending) => Some("ascending"),
         Some(SortDirection::Descending) => Some("descending"),
@@ -250,28 +274,48 @@ fn SortableHeader(
     }
 }
 
-/// A single table row. All values are static per render; the filter indicator
-/// carries its own reactive closure so filter changes update it without
-/// re-rendering the rest of the table. The checkbox is likewise rebuilt by the
-/// parent whenever the `included` signal changes. The row never touches
-/// signals directly: it reports toggles through `on_toggle`.
+/// A single table row, rendered once per activity id by the keyed `<For>`
+/// loop. Display data is read through the `row` memo and checkbox state
+/// through the `included` getter, so entry updates and toggles reach the row
+/// without rebuilding it. The row reports toggles through `on_toggle` and
+/// never writes signals directly.
 #[component]
 fn ActivityRow(
-    row: ActivityTableRow,
-    included: bool,
+    id: ActivityId,
+    row: Memo<Option<ActivityTableRow>>,
+    included: impl Fn() -> bool + Send + Sync + 'static,
     on_toggle: Callback<(ActivityId, bool)>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
-    let id = row.id;
     let element_id = id.0.clone();
-    let passes_filters_id = id.clone();
-    let aria_label = format!("Include {} on map", row.name);
+    let toggle_id = id.clone();
+    let filter_id = id.clone();
     let on_change = move |event: Event| {
         if let Some(checked) = event_checked(&event) {
-            on_toggle.run((id.clone(), checked));
+            on_toggle.run((toggle_id.clone(), checked));
         }
     };
-    let is_filtered = move || !filtered_ids.with(|ids| ids.contains(&passes_filters_id));
+    let is_filtered = move || !filtered_ids.with(|ids| ids.contains(&filter_id));
+    let aria_label = move || row.with(|r| r.as_ref().map(|r| format!("Include {} on map", r.name)));
+    let disabled = move || row.with(|r| r.as_ref().is_none_or(|r| !r.can_include_on_map));
+    // The value cells are one dynamic chunk, rebuilt whenever the row memo
+    // changes — which, via `PartialEq`, only happens when a displayed value
+    // changed. The checkbox stays static and updates through its props.
+    // Cells render nothing while the memo is `None`, which only happens
+    // transiently before the For loop removes a row whose entry was deleted.
+    let cells = move || {
+        row.get().map(|r| {
+            view! {
+                <td>{r.name}</td>
+                <td>{r.timestamp}</td>
+                <td>{r.activity_type}</td>
+                <td>{r.distance}</td>
+                <td>{r.elapsed_duration}</td>
+                <td>{r.timer_duration}</td>
+                <td class="activity-result">{r.status}</td>
+            }
+        })
+    };
 
     view! {
         <tr class:filter-dimmed=is_filtered>
@@ -281,18 +325,12 @@ fn ActivityRow(
                     type="checkbox"
                     class="activity-map-checkbox"
                     prop:checked=included
-                    disabled=!row.can_include_on_map
+                    prop:disabled=disabled
                     aria-label=aria_label
                     on:change=on_change
                 />
             </td>
-            <td>{row.name}</td>
-            <td>{row.timestamp}</td>
-            <td>{row.activity_type}</td>
-            <td>{row.distance}</td>
-            <td>{row.elapsed_duration}</td>
-            <td>{row.timer_duration}</td>
-            <td class="activity-result">{row.status}</td>
+            {cells}
         </tr>
     }
 }
@@ -319,7 +357,12 @@ mod tests {
     use chrono::{TimeZone, Utc};
     use exercise_domain::{Activity, ActivitySource};
 
-    fn entry(id: &str, started_at: Option<i64>, timer: Option<f64>, distance: Option<f64>) -> ActivityEntry {
+    fn entry(
+        id: &str,
+        started_at: Option<i64>,
+        timer: Option<f64>,
+        distance: Option<f64>,
+    ) -> ActivityEntry {
         ActivityEntry::new(
             Activity {
                 id: ActivityId(id.into()),
@@ -346,7 +389,14 @@ mod tests {
         compare: ActivityCompare,
         direction: SortDirection,
     ) -> Vec<String> {
-        sort_entries(entries, SortState { key: "test", compare, direction });
+        sort_entries(
+            entries,
+            SortState {
+                key: "test",
+                compare,
+                direction,
+            },
+        );
         ids(entries)
     }
 
@@ -373,7 +423,11 @@ mod tests {
         let by_timestamp = sort_ids(&mut entries, compare_timestamp, SortDirection::Ascending);
         assert_eq!(by_timestamp, vec!["a", "b", "c"]);
 
-        let by_timer = sort_ids(&mut entries, compare_timer_duration, SortDirection::Descending);
+        let by_timer = sort_ids(
+            &mut entries,
+            compare_timer_duration,
+            SortDirection::Descending,
+        );
         assert_eq!(by_timer, vec!["a", "c", "b"]);
 
         let by_distance = sort_ids(&mut entries, compare_distance, SortDirection::Ascending);
@@ -388,11 +442,19 @@ mod tests {
         // Each direction sorts from the table's insertion order, so equal
         // keys keep that order instead of being reversed.
         let mut asc_entries = vec![&a, &b];
-        let asc = sort_ids(&mut asc_entries, compare_timer_duration, SortDirection::Ascending);
+        let asc = sort_ids(
+            &mut asc_entries,
+            compare_timer_duration,
+            SortDirection::Ascending,
+        );
         assert_eq!(asc, vec!["a", "b"]);
 
         let mut desc_entries = vec![&a, &b];
-        let desc = sort_ids(&mut desc_entries, compare_timer_duration, SortDirection::Descending);
+        let desc = sort_ids(
+            &mut desc_entries,
+            compare_timer_duration,
+            SortDirection::Descending,
+        );
         assert_eq!(desc, vec!["a", "b"]);
     }
 }
