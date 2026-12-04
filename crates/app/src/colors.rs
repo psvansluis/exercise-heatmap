@@ -4,7 +4,7 @@ use color::{AlphaColor, Srgb};
 use exercise_domain::ActivityType;
 use serde::{Serialize, Serializer};
 
-use super::geojson::activity_type_label;
+use crate::components::maplibre_map::geojson::activity_type_label;
 
 /// Opaque sRGB colour used for one track line on the map.
 pub type TrackColor = AlphaColor<Srgb>;
@@ -18,8 +18,9 @@ struct ActivityColorsJs {
     default: String,
 }
 
-/// Palette for colouring tracks by activity type. Unlisted types (including
-/// any `Other` variant) use `default`.
+/// Palette for colouring tracks by activity type, shared by the map layer and
+/// any other surface that draws routes (e.g. table thumbnails). Unlisted types
+/// (including any `Other` variant) use `default`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ActivityColors {
     by_type: HashMap<ActivityType, TrackColor>,

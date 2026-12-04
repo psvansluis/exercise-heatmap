@@ -4,7 +4,7 @@ use serde_wasm_bindgen::Serializer;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
-use super::colors::ActivityColors;
+use crate::colors::ActivityColors;
 use super::geojson::TrackDiff;
 use super::options::MapOptions;
 

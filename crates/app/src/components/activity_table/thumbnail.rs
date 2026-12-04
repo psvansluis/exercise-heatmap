@@ -1,8 +1,19 @@
-//! Geometry for the Track column's route thumbnail: a pure transform from a
-//! domain [`Track`] to an SVG path string inside a fixed view box. No DOM
-//! types, so the maths is unit-testable on its own.
+//! The Track column's route thumbnail: geometry for turning a domain [`Track`]
+//! into an SVG path string inside a fixed view box, and the component that
+//! renders it for one activity entry. The geometry is DOM-free and
+//! unit-testable on its own.
 
-use exercise_domain::Track;
+use std::sync::LazyLock;
+
+use crate::colors::ActivityColors;
+use exercise_domain::{ActivityEntry, Track};
+use leptos::prelude::*;
+use svg::node::Value;
+use svg::node::element::path::Data;
+
+/// The map layer's per-type track palette, reused for thumbnail strokes so the
+/// table and the map colour activities identically.
+static TRACK_COLORS: LazyLock<ActivityColors> = LazyLock::new(ActivityColors::default_palette);
 
 /// The view box thumbnails are drawn in; row rendering and CSS size match it.
 pub(super) const VIEWBOX: &str = "0 0 48 32";
@@ -21,6 +32,35 @@ const MAX_VERTICES: usize = 48;
 /// Coordinate precision in view-box units; two decimals on a 48-unit box is
 /// well below the rendered stroke width.
 const COORD_DECIMALS: f64 = 100.0;
+
+/// The Track cell for one activity: the route drawn as an inline SVG path in
+/// the thumbnail view box, or an empty dashed frame when no route can be drawn
+/// — no track, fewer than two valid points, or a zero-extent route.
+#[component]
+pub(super) fn TrackThumbnail(entry: ActivityEntry) -> impl IntoView {
+    match entry.track.as_ref().and_then(track_thumbnail_path) {
+        Some(path) => {
+            let stroke = TRACK_COLORS.hex_for(&entry.activity.activity_type);
+            view! {
+                <svg class="track-thumb" viewBox=VIEWBOX role="img" aria-label="Route preview">
+                    <path d=path stroke=stroke />
+                </svg>
+            }
+            .into_any()
+        }
+        None => view! {
+            <svg
+                class="track-thumb track-thumb-empty"
+                viewBox=VIEWBOX
+                role="img"
+                aria-label="No route preview"
+            >
+                <rect x="1.5" y="1.5" width="45" height="29" rx="5" />
+            </svg>
+        }
+        .into_any(),
+    }
+}
 
 /// The SVG `d` attribute for the route thumbnail, or `None` when no route can
 /// be drawn: fewer than two valid points, or a zero-extent track (every valid
@@ -79,18 +119,18 @@ pub(super) fn track_thumbnail_path(track: &Track) -> Option<String> {
     let center_x = VIEWBOX_WIDTH / 2.0;
     let center_y = VIEWBOX_HEIGHT / 2.0;
 
-    let mut path = String::with_capacity(sampled.len() * 14);
+    let mut data = Data::new();
     for (index, point) in sampled.iter().enumerate() {
-        let x = center_x + (point.longitude - center_lon) * scale;
+        let x = round_coord(center_x + (point.longitude - center_lon) * scale);
         // Invert latitude: larger latitude is further north, further up.
-        let y = center_y - (point.latitude - center_lat) * scale;
-        let segment = if index == 0 { "M" } else { "L" };
-        path.push_str(segment);
-        path.push_str(&format_coord(x));
-        path.push(' ');
-        path.push_str(&format_coord(y));
+        let y = round_coord(center_y - (point.latitude - center_lat) * scale);
+        data = if index == 0 {
+            data.move_to((x, y))
+        } else {
+            data.line_to((x, y))
+        };
     }
-    Some(path)
+    Some(Value::from(data).to_string())
 }
 
 /// Evenly samples `points` down to at most [`MAX_VERTICES`], always keeping
@@ -107,9 +147,10 @@ fn downsample(points: Vec<&exercise_domain::TrackPoint>) -> Vec<&exercise_domain
         .collect()
 }
 
-fn format_coord(value: f64) -> String {
-    let rounded = (value * COORD_DECIMALS).round() / COORD_DECIMALS;
-    format!("{rounded:.2}")
+/// Rounds a coordinate to two decimals in view-box units; below the rendered
+/// stroke width on a 48-unit box, but keeps path strings short.
+fn round_coord(value: f64) -> f64 {
+    (value * COORD_DECIMALS).round() / COORD_DECIMALS
 }
 
 #[cfg(test)]
@@ -135,7 +176,7 @@ mod tests {
         path.split(['M', 'L'])
             .filter(|segment| !segment.is_empty())
             .map(|segment| {
-                let (x, y) = segment.trim().split_once(' ').expect("x y pair");
+                let (x, y) = segment.trim().split_once(',').expect("x,y pair");
                 (x.parse().expect("x"), y.parse().expect("y"))
             })
             .collect()
@@ -182,7 +223,10 @@ mod tests {
     fn latitude_is_inverted_so_north_is_up() {
         let path = track_thumbnail_path(&track(vec![(52.0, 4.0), (53.0, 4.0)])).expect("drawable");
         let points = coords(&path);
-        assert!(points[0].1 > points[1].1, "higher latitude must map to smaller y");
+        assert!(
+            points[0].1 > points[1].1,
+            "higher latitude must map to smaller y"
+        );
     }
 
     #[test]
@@ -199,8 +243,14 @@ mod tests {
         let tall_points = coords(&tall_path);
         let tall_dy = tall_points[0].1 - tall_points[1].1;
 
-        assert!((wide_dx - 42.0).abs() < 0.05, "wide route fills the width: {wide_dx}");
-        assert!((tall_dy - 26.0).abs() < 0.05, "tall route fills the height: {tall_dy}");
+        assert!(
+            (wide_dx - 42.0).abs() < 0.05,
+            "wide route fills the width: {wide_dx}"
+        );
+        assert!(
+            (tall_dy - 26.0).abs() < 0.05,
+            "tall route fills the height: {tall_dy}"
+        );
         // Aspect: the tall route's horizontal extent collapses to the centre.
         assert!((tall_points[0].0 - 24.0).abs() < 0.01);
     }

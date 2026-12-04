@@ -5,14 +5,13 @@ use indexmap::IndexMap;
 use leptos::prelude::*;
 
 mod adapter;
-pub mod colors;
 pub(crate) mod geojson;
 mod lifecycle;
 mod options;
 mod status;
 
+use crate::colors::ActivityColors;
 use adapter::Map;
-use colors::ActivityColors;
 use options::MapOptions;
 use status::{MapStatus, unavailable_message};
 

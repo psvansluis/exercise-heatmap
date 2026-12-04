@@ -102,14 +102,21 @@ fn row_children(
     move |id: ActivityId| {
         let row_id = id.clone();
         let included_id = id.clone();
+        // The row memo re-derives display data when the entry changes; the
+        // entry memo feeds the track cell, which derives its thumbnail from
+        // the entry itself. Both skip notification on unchanged values.
         let row = Memo::new(move |_| {
             activities.with(|entries| entries.get(&row_id).map(ActivityTableRow::new))
         });
+        let entry_id = id.clone();
+        let entry =
+            Memo::new(move |_| activities.with(|entries| entries.get(&entry_id).cloned()));
         let included_row = move || included.with(|map| is_included(map, &included_id));
         view! {
             <ActivityRow
                 id=id
                 row=row
+                entry=entry
                 included=included_row
                 on_toggle=on_toggle
                 filtered_ids=filtered_ids
