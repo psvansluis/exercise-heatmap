@@ -10,7 +10,7 @@ use crate::{
 };
 use exercise_domain::{ActivityEntry, ActivityId};
 use indexmap::{IndexMap, IndexSet};
-use leptos::{leptos_dom::logging::console_log, prelude::*};
+use leptos::prelude::*;
 
 #[component]
 pub fn Home() -> impl IntoView {
