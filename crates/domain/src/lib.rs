@@ -112,13 +112,15 @@ impl ActivityType {
     }
 }
 
-/// Geographic bounds in latitude/longitude degrees.
+/// The geographic extent of a set of coordinates, given by its southwest and
+/// northeast corners in degrees — the `(min, max)` diagonal, matching GeoJSON
+/// bbox order and MapLibre's `LngLatBounds`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BoundingBox {
-    pub min_latitude: f64,
-    pub min_longitude: f64,
-    pub max_latitude: f64,
-    pub max_longitude: f64,
+    /// Minimum longitude and latitude of the extent.
+    pub southwest: Coordinate,
+    /// Maximum longitude and latitude of the extent.
+    pub northeast: Coordinate,
 }
 
 /// Canonical activity metadata. Distances are metres and durations are seconds.
@@ -135,7 +137,6 @@ pub struct Activity {
     /// Timer-active time excluding pauses, when available.
     pub timer_duration_seconds: Option<f64>,
     pub distance_meters: Option<f64>,
-    pub bounds: Option<BoundingBox>,
 }
 
 /// Ordered GPS track associated with an activity.
@@ -153,14 +154,37 @@ impl Track {
         self.points.iter().filter(|p| p.has_valid_coordinates())
     }
 
-    /// Longitude/latitude of the first valid point, in track order — the
-    /// natural "jump here" coordinate for map views. `None` when the track is
-    /// missing or has no valid points.
-    pub fn first_valid_coordinate(&self) -> Option<[f64; 2]> {
+    /// The first valid point's coordinate, in track order — the natural
+    /// "jump here" location for map views. `None` when the track is missing
+    /// or has no valid points.
+    pub fn first_valid_coordinate(&self) -> Option<Coordinate> {
         self.points
             .iter()
             .find(|p| p.has_valid_coordinates())
-            .map(|p| [p.longitude, p.latitude])
+            .map(|p| p.coordinate)
+    }
+
+    /// The extent of the track's valid points, southwest to northeast.
+    /// `None` when the track has no valid points.
+    pub fn bounding_box(&self) -> Option<BoundingBox> {
+        let mut valid = self.valid_points();
+        let first = valid.next()?.coordinate;
+        let (min_lon, max_lon, min_lat, max_lat) = valid.fold(
+            (first.longitude, first.longitude, first.latitude, first.latitude),
+            |(min_lon, max_lon, min_lat, max_lat), p| {
+                let c = p.coordinate;
+                (
+                    min_lon.min(c.longitude),
+                    max_lon.max(c.longitude),
+                    min_lat.min(c.latitude),
+                    max_lat.max(c.latitude),
+                )
+            },
+        );
+        Some(BoundingBox {
+            southwest: Coordinate::new(min_lon, min_lat),
+            northeast: Coordinate::new(max_lon, max_lat),
+        })
     }
 }
 
@@ -188,20 +212,50 @@ impl ActivityEntry {
     }
 }
 
+/// A geographic coordinate pair in degrees: longitude (east-positive) and
+/// latitude (north-positive). Construct through [`Coordinate::new`] so the
+/// axis order is explicit at every call site; map/GeoJSON consumers take the
+/// `[longitude, latitude]` array via [`Coordinate::to_array`].
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Coordinate {
+    pub longitude: f64,
+    pub latitude: f64,
+}
+
+impl Coordinate {
+    pub const fn new(longitude: f64, latitude: f64) -> Self {
+        Self {
+            longitude,
+            latitude,
+        }
+    }
+
+    /// Whether the coordinate is finite and within the legal geographic
+    /// ranges.
+    pub fn is_valid(&self) -> bool {
+        self.latitude.is_finite()
+            && (-90.0..=90.0).contains(&self.latitude)
+            && self.longitude.is_finite()
+            && (-180.0..=180.0).contains(&self.longitude)
+    }
+
+    /// The `[longitude, latitude]` array order used by GeoJSON and MapLibre.
+    pub fn to_array(self) -> [f64; 2] {
+        [self.longitude, self.latitude]
+    }
+}
+
+/// A single GPS sample: a coordinate and when it was recorded.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TrackPoint {
-    pub latitude: f64,
-    pub longitude: f64,
+    pub coordinate: Coordinate,
     pub timestamp: Option<DateTime<Utc>>,
 }
 
 impl TrackPoint {
     /// Whether coordinates are finite and within the legal geographic ranges.
     pub fn has_valid_coordinates(&self) -> bool {
-        self.latitude.is_finite()
-            && (-90.0..=90.0).contains(&self.latitude)
-            && self.longitude.is_finite()
-            && (-180.0..=180.0).contains(&self.longitude)
+        self.coordinate.is_valid()
     }
 }
 
@@ -220,7 +274,6 @@ mod tests {
             elapsed_duration_seconds: elapsed,
             timer_duration_seconds: timer,
             distance_meters: Some(5000.0),
-            bounds: None,
         }
     }
 
@@ -228,8 +281,7 @@ mod tests {
         Track {
             activity_id: ActivityId("test-1".into()),
             points: vec![TrackPoint {
-                latitude: 52.37,
-                longitude: 4.89,
+                coordinate: Coordinate::new(4.89, 52.37),
                 timestamp: None,
             }],
         }
@@ -286,8 +338,7 @@ mod tests {
 
     fn point(latitude: f64, longitude: f64) -> TrackPoint {
         TrackPoint {
-            latitude,
-            longitude,
+            coordinate: Coordinate::new(longitude, latitude),
             timestamp: None,
         }
     }
@@ -308,7 +359,7 @@ mod tests {
 
         let kept: Vec<(f64, f64)> = track
             .valid_points()
-            .map(|p| (p.latitude, p.longitude))
+            .map(|p| (p.coordinate.latitude, p.coordinate.longitude))
             .collect();
         assert_eq!(kept, vec![(52.37, 4.89), (52.39, 4.93)]);
     }
@@ -328,7 +379,10 @@ mod tests {
             activity_id: ActivityId("test-1".into()),
             points: vec![point(f64::NAN, 4.90), point(52.37, 4.89)],
         };
-        assert_eq!(track.first_valid_coordinate(), Some([4.89, 52.37]));
+        assert_eq!(
+            track.first_valid_coordinate(),
+            Some(Coordinate::new(4.89, 52.37))
+        );
     }
 
     #[test]
@@ -338,5 +392,34 @@ mod tests {
             points: vec![point(91.0, 4.91)],
         };
         assert_eq!(track.first_valid_coordinate(), None);
+    }
+
+    #[test]
+    fn bounding_box_covers_valid_points_with_southwest_and_northeast_corners() {
+        let track = Track {
+            activity_id: ActivityId("test-1".into()),
+            points: vec![
+                point(52.37, 4.89),
+                point(52.40, 4.85),
+                point(52.35, 4.92),
+                point(f64::NAN, 4.99),
+            ],
+        };
+        assert_eq!(
+            track.bounding_box(),
+            Some(BoundingBox {
+                southwest: Coordinate::new(4.85, 52.35),
+                northeast: Coordinate::new(4.92, 52.40),
+            })
+        );
+    }
+
+    #[test]
+    fn bounding_box_is_none_without_valid_points() {
+        let track = Track {
+            activity_id: ActivityId("test-1".into()),
+            points: vec![point(91.0, 4.91)],
+        };
+        assert_eq!(track.bounding_box(), None);
     }
 }

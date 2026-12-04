@@ -186,7 +186,7 @@ fn decode_track(value: &JsValue) -> Result<Track, StorageError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use exercise_domain::{ActivityId, Track, TrackPoint};
+    use exercise_domain::{ActivityId, Coordinate, Track, TrackPoint};
     use std::fmt::Write as _;
 
     /// The compact binary track encoding must round-trip, including
@@ -197,13 +197,11 @@ mod tests {
             activity_id: ActivityId("strava:1234".into()),
             points: vec![
                 TrackPoint {
-                    latitude: 52.3702,
-                    longitude: 4.8952,
+                    coordinate: Coordinate::new(4.8952, 52.3702),
                     timestamp: None,
                 },
                 TrackPoint {
-                    latitude: 52.3705,
-                    longitude: 4.8958,
+                    coordinate: Coordinate::new(4.8958, 52.3705),
                     timestamp: Some(chrono::Utc::now()),
                 },
             ],

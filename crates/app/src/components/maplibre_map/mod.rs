@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use exercise_domain::{ActivityEntry, ActivityId};
+use exercise_domain::{ActivityEntry, ActivityId, Coordinate};
 use indexmap::IndexMap;
 use leptos::prelude::*;
 
@@ -29,7 +29,7 @@ const DEFAULT_LOAD_TIMEOUT_MS: u32 = 15_000;
 pub fn MapLibreMap(
     /// Center of the map as `[longitude, latitude]`; `None` while no
     /// activity has provided a center yet, in which case moves are skipped.
-    center: Signal<Option<[f64; 2]>>,
+    center: Signal<Option<Coordinate>>,
     #[prop(default = DEFAULT_ZOOM)] zoom: f64,
     #[prop(default = DEFAULT_MIN_ZOOM)] min_zoom: f64,
     #[prop(default = DEFAULT_MAX_ZOOM)] max_zoom: f64,
@@ -60,7 +60,7 @@ pub fn MapLibreMap(
     let options = Rc::new(MapOptions::openstreetmap(
         // The map is only mounted once a center exists (`MapWrapper`'s
         // `Show` gates on it); the fallback only covers the transient state.
-        center.get().unwrap_or([0.0, 0.0]),
+        center.get().map(Coordinate::to_array).unwrap_or([0.0, 0.0]),
         zoom,
         min_zoom,
         max_zoom,
@@ -127,7 +127,7 @@ pub fn MapLibreMap(
                 if let Some(map) = handle.get_map()
                     && let Some(center) = center.get()
                 {
-                    map.update_center(center);
+                    map.update_center(center.to_array());
                 }
             }
         }

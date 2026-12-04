@@ -145,7 +145,6 @@ mod tests {
             elapsed_duration_seconds: None,
             timer_duration_seconds: None,
             distance_meters: None,
-            bounds: None,
         });
 
         assert!(filters.applies_to(&activity_within_range));
@@ -164,7 +163,6 @@ mod tests {
             elapsed_duration_seconds: None,
             timer_duration_seconds: None,
             distance_meters: None,
-            bounds: None,
         }
     }
 

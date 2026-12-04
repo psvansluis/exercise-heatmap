@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use exercise_domain::{ActivityType, TrackPoint};
+use exercise_domain::{ActivityType, Coordinate, TrackPoint};
 use fitparser::{FitDataRecord, Value, from_bytes, profile::MesgNum};
 
 pub(crate) struct ParsedTrack {
@@ -26,8 +26,7 @@ pub(crate) fn parse(data: &[u8]) -> Result<ParsedTrack, String> {
                     field_coordinate(record, "position_long"),
                 ) {
                     let point = TrackPoint {
-                        latitude,
-                        longitude,
+                        coordinate: Coordinate::new(longitude, latitude),
                         timestamp: field_timestamp(record, "timestamp"),
                     };
                     if point.has_valid_coordinates() {

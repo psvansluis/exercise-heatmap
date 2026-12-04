@@ -7,7 +7,7 @@ mod sortable_header;
 mod thumbnail;
 
 use crate::selection::{IncludedMap, is_included};
-use exercise_domain::{ActivityEntry, ActivityId};
+use exercise_domain::{ActivityEntry, ActivityId, Coordinate};
 use indexmap::{IndexMap, IndexSet};
 use leptos::prelude::*;
 
@@ -23,7 +23,7 @@ pub fn ActivityTable(
     activities: ReadSignal<IndexMap<ActivityId, ActivityEntry>>,
     included: RwSignal<IncludedMap>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
-    set_map_center: WriteSignal<Option<[f64; 2]>>,
+    set_map_center: WriteSignal<Option<Coordinate>>,
 ) -> impl IntoView {
     // One write-site for `included`, fed by row checkbox events.
     let on_toggle = Callback::new(move |(id, checked): (ActivityId, bool)| {
@@ -99,7 +99,7 @@ fn row_children(
     included: RwSignal<IncludedMap>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
     on_toggle: Callback<(ActivityId, bool)>,
-    set_map_center: WriteSignal<Option<[f64; 2]>>,
+    set_map_center: WriteSignal<Option<Coordinate>>,
 ) -> impl Fn(ActivityId) -> AnyView + Send + Clone + 'static {
     move |id: ActivityId| {
         let included_id = id.clone();

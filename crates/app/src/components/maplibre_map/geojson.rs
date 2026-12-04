@@ -72,7 +72,7 @@ pub(crate) fn entry_feature(entry: &ActivityEntry) -> Option<GeoJsonFeature> {
         .points
         .iter()
         .filter(|p| p.has_valid_coordinates())
-        .map(|p| [p.longitude, p.latitude])
+        .map(|p| p.coordinate.to_array())
         .collect();
 
     if coordinates.len() < 2 {
@@ -123,8 +123,8 @@ fn hash_coordinates(
     hasher: &mut std::collections::hash_map::DefaultHasher,
 ) {
     if point.has_valid_coordinates() {
-        point.longitude.to_bits().hash(hasher);
-        point.latitude.to_bits().hash(hasher);
+        point.coordinate.longitude.to_bits().hash(hasher);
+        point.coordinate.latitude.to_bits().hash(hasher);
     }
 }
 
@@ -196,7 +196,6 @@ mod tests {
             elapsed_duration_seconds: Some(1200.0),
             timer_duration_seconds: Some(1100.0),
             distance_meters: Some(5000.0),
-            bounds: None,
         }
     }
 
@@ -209,8 +208,7 @@ mod tests {
 
     fn point(lat: f64, lon: f64) -> TrackPoint {
         TrackPoint {
-            latitude: lat,
-            longitude: lon,
+            coordinate: Coordinate::new(lon, lat),
             timestamp: None,
         }
     }

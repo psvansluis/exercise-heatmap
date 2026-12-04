@@ -67,33 +67,22 @@ pub(super) fn TrackThumbnail(entry: ActivityEntry) -> impl IntoView {
 /// point at one spot).
 ///
 /// Steps: filter to valid points (domain rule), evenly downsample to at most
-/// [`MAX_VERTICES`], normalize around the route's centre with latitude
-/// inverted for screen coordinates, then scale uniformly so the route's aspect
-/// ratio is preserved and the result is centred in the padded view box. A
-/// degenerate axis (perfectly straight line) renders as a centred line of full
-/// length on the other axis.
+/// [`MAX_VERTICES`], normalize around the track's bounding-box centre (domain
+/// rule, over all valid points) with latitude inverted for screen coordinates,
+/// then scale uniformly so the route's aspect ratio is preserved and the result
+/// is centred in the padded view box. A degenerate axis (perfectly straight
+/// line) renders as a centred line of full length on the other axis. Because
+/// the extent spans the whole track while the drawn path is downsampled, a
+/// downsampled-away extreme point leaves the route a hair inside the padding.
 pub(super) fn track_thumbnail_path(track: &Track) -> Option<String> {
     let sampled = downsample(track.valid_points().collect::<Vec<_>>());
-    let (Some(first), Some(_second)) = (sampled.first(), sampled.get(1)) else {
+    let (Some(_first), Some(_second)) = (sampled.first(), sampled.get(1)) else {
         return None;
     };
+    let bounds = track.bounding_box()?;
 
-    let (min_lon, max_lon, min_lat, max_lat) = sampled.iter().fold(
-        (
-            first.longitude,
-            first.longitude,
-            first.latitude,
-            first.latitude,
-        ),
-        |(min_lon, max_lon, min_lat, max_lat), p| {
-            (
-                min_lon.min(p.longitude),
-                max_lon.max(p.longitude),
-                min_lat.min(p.latitude),
-                max_lat.max(p.latitude),
-            )
-        },
-    );
+    let (min_lon, max_lon) = (bounds.southwest.longitude, bounds.northeast.longitude);
+    let (min_lat, max_lat) = (bounds.southwest.latitude, bounds.northeast.latitude);
 
     let half_span_lon = (max_lon - min_lon) / 2.0;
     let half_span_lat = (max_lat - min_lat) / 2.0;
@@ -120,9 +109,9 @@ pub(super) fn track_thumbnail_path(track: &Track) -> Option<String> {
 
     let mut data = Data::new();
     for (index, point) in sampled.iter().enumerate() {
-        let x = round_coord(center_x + (point.longitude - center_lon) * scale);
+        let x = round_coord(center_x + (point.coordinate.longitude - center_lon) * scale);
         // Invert latitude: larger latitude is further north, further up.
-        let y = round_coord(center_y - (point.latitude - center_lat) * scale);
+        let y = round_coord(center_y - (point.coordinate.latitude - center_lat) * scale);
         data = if index == 0 {
             data.move_to((x, y))
         } else {
@@ -155,7 +144,7 @@ fn round_coord(value: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use exercise_domain::{ActivityId, TrackPoint};
+    use exercise_domain::{ActivityId, Coordinate, TrackPoint};
 
     fn track(points: Vec<(f64, f64)>) -> Track {
         Track {
@@ -163,8 +152,7 @@ mod tests {
             points: points
                 .into_iter()
                 .map(|(latitude, longitude)| TrackPoint {
-                    latitude,
-                    longitude,
+                    coordinate: Coordinate::new(longitude, latitude),
                     timestamp: None,
                 })
                 .collect(),
@@ -267,14 +255,13 @@ mod tests {
     fn downsample_keeps_first_and_last_points() {
         let points: Vec<TrackPoint> = (0..100)
             .map(|i| TrackPoint {
-                latitude: 52.0 + i as f64 * 0.01,
-                longitude: 4.0,
+                coordinate: Coordinate::new(4.0, 52.0 + i as f64 * 0.01),
                 timestamp: None,
             })
             .collect();
         let sampled = downsample(points.iter().collect());
         assert!(sampled.len() <= MAX_VERTICES);
-        assert_eq!(sampled.first().unwrap().latitude, 52.0);
-        assert_eq!(sampled.last().unwrap().latitude, 52.99);
+        assert_eq!(sampled.first().unwrap().coordinate.latitude, 52.0);
+        assert_eq!(sampled.last().unwrap().coordinate.latitude, 52.99);
     }
 }

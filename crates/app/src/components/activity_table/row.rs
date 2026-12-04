@@ -5,7 +5,7 @@ use crate::{
     format::{OptionDisplayExt, format_distance, format_duration},
     utils::event_element,
 };
-use exercise_domain::{ActivityEntry, ActivityId, ActivityType, Track};
+use exercise_domain::{ActivityEntry, ActivityId, ActivityType, Coordinate, Track};
 use indexmap::IndexSet;
 use leptos::prelude::*;
 use web_sys::{Event, HtmlInputElement};
@@ -62,7 +62,7 @@ pub(super) fn ActivityRow(
     entry: Memo<Option<ActivityEntry>>,
     included: impl Fn() -> bool + Send + Sync + 'static,
     on_toggle: Callback<(ActivityId, bool)>,
-    set_map_center: WriteSignal<Option<[f64; 2]>>,
+    set_map_center: WriteSignal<Option<Coordinate>>,
     filtered_ids: Memo<IndexSet<ActivityId>>,
 ) -> impl IntoView {
     let element_id = id.0.clone();

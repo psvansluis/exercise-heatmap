@@ -8,7 +8,7 @@ use crate::{
     filter::ActivityFilters,
     selection::{IncludedMap, is_included},
 };
-use exercise_domain::{ActivityEntry, ActivityId, Track};
+use exercise_domain::{ActivityEntry, ActivityId, Coordinate, Track};
 use indexmap::{IndexMap, IndexSet};
 use leptos::prelude::*;
 
@@ -19,7 +19,7 @@ pub fn Home() -> impl IntoView {
     let filters = RwSignal::new(ActivityFilters::default());
     // Write sites are documented on `IncludedMap`.
     let included: RwSignal<IncludedMap> = RwSignal::new(IndexMap::new());
-    let map_center: RwSignal<Option<[f64; 2]>> = RwSignal::new(Option::None);
+    let map_center: RwSignal<Option<Coordinate>> = RwSignal::new(Option::None);
     let (map_center_read, map_center_write) = map_center.split();
 
     // Applies activity changes from the provider. Batches arrive together
@@ -79,7 +79,7 @@ pub fn Home() -> impl IntoView {
 #[component]
 fn MapWrapper(
     active_entries: Signal<Vec<ActivityEntry>>,
-    map_center: ReadSignal<Option<[f64; 2]>>,
+    map_center: ReadSignal<Option<Coordinate>>,
 ) -> impl IntoView {
     // The center starts as the first usable coordinate among the active
     // entries and moves to a thumbnail's location on click; the map reacts
@@ -116,7 +116,7 @@ fn MapWrapper(
 }
 
 /// The first usable map center among the active entries, if any.
-fn first_map_center(entries: &[ActivityEntry]) -> Option<[f64; 2]> {
+fn first_map_center(entries: &[ActivityEntry]) -> Option<Coordinate> {
     entries
         .iter()
         .find_map(|e| e.track.as_ref().and_then(Track::first_valid_coordinate))
@@ -154,7 +154,7 @@ fn handle_activity_update(
     activities: WriteSignal<IndexMap<ActivityId, ActivityEntry>>,
     filters: RwSignal<ActivityFilters>,
     included: RwSignal<IncludedMap>,
-    map_center: WriteSignal<Option<[f64; 2]>>,
+    map_center: WriteSignal<Option<Coordinate>>,
 ) {
     match update {
         ActivityUpdate::Clear => {

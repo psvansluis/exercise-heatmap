@@ -5,7 +5,7 @@ use crate::{
 };
 use chrono::{DateTime, Utc};
 use exercise_domain::{
-    Activity, ActivityId, ActivitySource, ActivityType, BoundingBox, Track, TrackPoint,
+    Activity, ActivityId, ActivitySource, ActivityType, Track, TrackPoint,
 };
 use flate2::read::GzDecoder;
 use std::io::Read;
@@ -98,7 +98,6 @@ pub(super) fn finish_activity(
         .as_ref()
         .map(|meta| meta.id.clone())
         .unwrap_or_else(|| ActivityId(format!("file:{:016x}", stable_hash(path, identity_bytes))));
-    let bounds = bounds_for(&parsed.points);
     let activity = Activity {
         id: id.clone(),
         source: if metadata.is_some() {
@@ -126,7 +125,6 @@ pub(super) fn finish_activity(
                 .and_then(|meta| meta.timer_duration_seconds)
         }),
         distance_meters: metadata.as_ref().and_then(|meta| meta.distance_meters),
-        bounds,
     };
     if parsed.points.is_empty() {
         ImportEntryOutcome::MetadataOnly {
@@ -165,7 +163,6 @@ pub(super) fn failed_file(
                 elapsed_duration_seconds: meta.elapsed_duration_seconds,
                 timer_duration_seconds: meta.timer_duration_seconds,
                 distance_meters: meta.distance_meters,
-                bounds: None,
             },
             reason,
         }
@@ -191,7 +188,6 @@ pub(super) fn metadata_only(meta: ActivityMetadata, reason: String) -> ImportEnt
             elapsed_duration_seconds: meta.elapsed_duration_seconds,
             timer_duration_seconds: meta.timer_duration_seconds,
             distance_meters: meta.distance_meters,
-            bounds: None,
         },
         reason,
     }
@@ -209,24 +205,6 @@ pub(super) fn decompress_gzip(bytes: &[u8], limit: usize) -> Result<Vec<u8>, Str
         return Err("decompressed FIT exceeds size limit".into());
     }
     Ok(out)
-}
-
-fn bounds_for(points: &[TrackPoint]) -> Option<BoundingBox> {
-    let first = points.first()?;
-    let (mut min_lat, mut max_lat) = (first.latitude, first.latitude);
-    let (mut min_lon, mut max_lon) = (first.longitude, first.longitude);
-    for point in &points[1..] {
-        min_lat = min_lat.min(point.latitude);
-        max_lat = max_lat.max(point.latitude);
-        min_lon = min_lon.min(point.longitude);
-        max_lon = max_lon.max(point.longitude);
-    }
-    Some(BoundingBox {
-        min_latitude: min_lat,
-        min_longitude: min_lon,
-        max_latitude: max_lat,
-        max_longitude: max_lon,
-    })
 }
 
 fn stable_hash(path: &str, bytes: &[u8]) -> u64 {

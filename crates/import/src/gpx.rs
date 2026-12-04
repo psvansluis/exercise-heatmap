@@ -1,6 +1,6 @@
 use crate::metadata::map_activity_type;
 use chrono::{DateTime, Utc};
-use exercise_domain::{ActivityType, TrackPoint};
+use exercise_domain::{ActivityType, Coordinate, TrackPoint};
 use gpx::Gpx;
 use std::io::Cursor;
 
@@ -62,8 +62,9 @@ fn parse_points(document: &Gpx) -> Vec<TrackPoint> {
         .filter_map(|waypoint| {
             let point = waypoint.point();
             let track_point = TrackPoint {
-                latitude: point.y(),
-                longitude: point.x(),
+                // GPX point() is (latitude, longitude); Coordinate::new is
+                // (longitude, latitude).
+                coordinate: Coordinate::new(point.x(), point.y()),
                 timestamp: waypoint
                     .time
                     .and_then(|time| time.format().ok())

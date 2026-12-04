@@ -117,7 +117,6 @@ mod tests {
                 elapsed_duration_seconds: None,
                 timer_duration_seconds: timer,
                 distance_meters: distance,
-                bounds: None,
             },
             None,
         )
