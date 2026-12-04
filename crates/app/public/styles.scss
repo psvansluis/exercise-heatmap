@@ -452,6 +452,35 @@ body {
   font-weight: 400;
 }
 
+.activity-sort-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+
+  .activity-sort-glyph {
+    font-size: 0.66rem;
+    line-height: 1;
+    color: var(--olive);
+  }
+
+  &:hover {
+    color: var(--signal-deep);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--olive);
+    outline-offset: 2px;
+  }
+}
+
 .activity-table tbody tr {
   background: var(--parchment);
   transition:
