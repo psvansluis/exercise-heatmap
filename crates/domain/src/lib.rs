@@ -123,6 +123,24 @@ pub struct BoundingBox {
     pub northeast: Coordinate,
 }
 
+impl BoundingBox {
+    /// The point halfway between the corners along the shorter longitude
+    /// arc — the natural normalization center.
+    pub fn center(&self) -> Coordinate {
+        self.southwest.halfway(&self.northeast)
+    }
+
+    /// East–west extent in degrees.
+    pub fn width(&self) -> f64 {
+        self.northeast.longitude - self.southwest.longitude
+    }
+
+    /// North–south extent in degrees.
+    pub fn height(&self) -> f64 {
+        self.northeast.latitude - self.southwest.latitude
+    }
+}
+
 /// Canonical activity metadata. Distances are metres and durations are seconds.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Activity {
@@ -154,14 +172,12 @@ impl Track {
         self.points.iter().filter(|p| p.has_valid_coordinates())
     }
 
-    /// The first valid point's coordinate, in track order — the natural
-    /// "jump here" location for map views. `None` when the track is missing
-    /// or has no valid points.
-    pub fn first_valid_coordinate(&self) -> Option<Coordinate> {
-        self.points
-            .iter()
-            .find(|p| p.has_valid_coordinates())
-            .map(|p| p.coordinate)
+    /// The center of the track's extent (see [`Track::bounding_box`]) — the
+    /// natural "jump here" location for map views, unlike the first point,
+    /// which sits at one end of the route. `None` when the track has no
+    /// valid points.
+    pub fn center(&self) -> Option<Coordinate> {
+        self.bounding_box().map(|bounds| bounds.center())
     }
 
     /// The extent of the track's valid points, southwest to northeast.
@@ -170,7 +186,12 @@ impl Track {
         let mut valid = self.valid_points();
         let first = valid.next()?.coordinate;
         let (min_lon, max_lon, min_lat, max_lat) = valid.fold(
-            (first.longitude, first.longitude, first.latitude, first.latitude),
+            (
+                first.longitude,
+                first.longitude,
+                first.latitude,
+                first.latitude,
+            ),
             |(min_lon, max_lon, min_lat, max_lat), p| {
                 let c = p.coordinate;
                 (
@@ -242,6 +263,34 @@ impl Coordinate {
     /// The `[longitude, latitude]` array order used by GeoJSON and MapLibre.
     pub fn to_array(self) -> [f64; 2] {
         [self.longitude, self.latitude]
+    }
+
+    /// The coordinate halfway to `other`: longitude along the shorter arc, so
+    /// pairs that straddle the antimeridian (e.g. `-179` and `179`) meet near
+    /// ±180 instead of falling back onto Greenwich, latitude as the
+    /// arithmetic mean. The resulting longitude is normalized to
+    /// `[-180, 180)`; symmetric in its arguments.
+    pub fn halfway(&self, other: &Self) -> Self {
+        Self::new(
+            Self::wrap_longitude(self.longitude + self.longitude_delta(other) / 2.0),
+            (self.latitude + other.latitude) / 2.0,
+        )
+    }
+
+    /// The signed longitude difference `other - self` in degrees, taking the
+    /// shorter direction around the globe: a `+359` gap is reported as `-1`.
+    fn longitude_delta(&self, other: &Self) -> f64 {
+        let delta = (other.longitude - self.longitude).rem_euclid(360.0);
+        if delta > 180.0 {
+            delta - 360.0
+        } else {
+            delta
+        }
+    }
+
+    /// Normalizes a longitude to `[-180, 180)`: `180` wraps to `-180`.
+    fn wrap_longitude(longitude: f64) -> f64 {
+        (longitude + 180.0).rem_euclid(360.0) - 180.0
     }
 }
 
@@ -374,24 +423,21 @@ mod tests {
     }
 
     #[test]
-    fn first_valid_coordinate_skips_invalid_points_and_is_lon_lat() {
+    fn track_center_is_the_bounding_box_center_of_valid_points() {
         let track = Track {
             activity_id: ActivityId("test-1".into()),
-            points: vec![point(f64::NAN, 4.90), point(52.37, 4.89)],
+            points: vec![point(52.0, 4.0), point(f64::NAN, 4.5), point(52.5, 5.0)],
         };
-        assert_eq!(
-            track.first_valid_coordinate(),
-            Some(Coordinate::new(4.89, 52.37))
-        );
+        assert_eq!(track.center(), Some(Coordinate::new(4.5, 52.25)));
     }
 
     #[test]
-    fn first_valid_coordinate_is_none_without_valid_points() {
+    fn track_center_is_none_without_valid_points() {
         let track = Track {
             activity_id: ActivityId("test-1".into()),
             points: vec![point(91.0, 4.91)],
         };
-        assert_eq!(track.first_valid_coordinate(), None);
+        assert_eq!(track.center(), None);
     }
 
     #[test]
@@ -421,5 +467,40 @@ mod tests {
             points: vec![point(91.0, 4.91)],
         };
         assert_eq!(track.bounding_box(), None);
+    }
+
+    #[test]
+    fn halfway_averages_ordinary_coordinates() {
+        let a = Coordinate::new(4.0, 52.0);
+        let b = Coordinate::new(6.0, 54.0);
+        assert_eq!(a.halfway(&b), Coordinate::new(5.0, 53.0));
+    }
+
+    #[test]
+    fn halfway_crosses_antimeridian_on_the_shorter_arc() {
+        let west = Coordinate::new(-179.0, 10.0);
+        let east = Coordinate::new(179.0, 20.0);
+        // The midpoint lies on the dateline, not on Greenwich.
+        assert_eq!(west.halfway(&east), Coordinate::new(-180.0, 15.0));
+        // Symmetric: the other direction wraps 180 to the same -180.
+        assert_eq!(east.halfway(&west), Coordinate::new(-180.0, 15.0));
+    }
+
+    #[test]
+    fn halfway_wraps_positive_dateline_to_negative() {
+        let a = Coordinate::new(179.5, 0.0);
+        let b = Coordinate::new(180.0, 0.0);
+        assert_eq!(a.halfway(&b), Coordinate::new(179.75, 0.0));
+    }
+
+    #[test]
+    fn bounding_box_center_width_and_height_derive_from_corners() {
+        let bounds = BoundingBox {
+            southwest: Coordinate::new(4.0, 52.0),
+            northeast: Coordinate::new(6.0, 54.0),
+        };
+        assert_eq!(bounds.center(), Coordinate::new(5.0, 53.0));
+        assert_eq!(bounds.width(), 2.0);
+        assert_eq!(bounds.height(), 2.0);
     }
 }

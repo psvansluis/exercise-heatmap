@@ -80,38 +80,32 @@ pub(super) fn track_thumbnail_path(track: &Track) -> Option<String> {
         return None;
     };
     let bounds = track.bounding_box()?;
+    let center = bounds.center();
 
-    let (min_lon, max_lon) = (bounds.southwest.longitude, bounds.northeast.longitude);
-    let (min_lat, max_lat) = (bounds.southwest.latitude, bounds.northeast.latitude);
-
-    let half_span_lon = (max_lon - min_lon) / 2.0;
-    let half_span_lat = (max_lat - min_lat) / 2.0;
-    if half_span_lon <= 0.0 && half_span_lat <= 0.0 {
+    if bounds.width() <= 0.0 && bounds.height() <= 0.0 {
         return None;
     }
 
-    // Uniform scale from degrees to view-box units. A zero span on one axis
+    // Uniform scale from degrees to view-box units. A zero extent on one axis
     // contributes no ratio constraint, so the other axis fills the box.
     let content_width = VIEWBOX_WIDTH - 2.0 * PADDING;
     let content_height = VIEWBOX_HEIGHT - 2.0 * PADDING;
-    let scale_lon = (half_span_lon > 0.0).then(|| content_width / (2.0 * half_span_lon));
-    let scale_lat = (half_span_lat > 0.0).then(|| content_height / (2.0 * half_span_lat));
+    let scale_lon = (bounds.width() > 0.0).then(|| content_width / bounds.width());
+    let scale_lat = (bounds.height() > 0.0).then(|| content_height / bounds.height());
     let scale = match (scale_lon, scale_lat) {
         (Some(a), Some(b)) => a.min(b),
         (Some(a), None) | (None, Some(a)) => a,
         (None, None) => return None,
     };
 
-    let center_lon = (min_lon + max_lon) / 2.0;
-    let center_lat = (min_lat + max_lat) / 2.0;
     let center_x = VIEWBOX_WIDTH / 2.0;
     let center_y = VIEWBOX_HEIGHT / 2.0;
 
     let mut data = Data::new();
     for (index, point) in sampled.iter().enumerate() {
-        let x = round_coord(center_x + (point.coordinate.longitude - center_lon) * scale);
+        let x = round_coord(center_x + (point.coordinate.longitude - center.longitude) * scale);
         // Invert latitude: larger latitude is further north, further up.
-        let y = round_coord(center_y - (point.coordinate.latitude - center_lat) * scale);
+        let y = round_coord(center_y - (point.coordinate.latitude - center.latitude) * scale);
         data = if index == 0 {
             data.move_to((x, y))
         } else {

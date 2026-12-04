@@ -119,7 +119,7 @@ fn MapWrapper(
 fn first_map_center(entries: &[ActivityEntry]) -> Option<Coordinate> {
     entries
         .iter()
-        .find_map(|e| e.track.as_ref().and_then(Track::first_valid_coordinate))
+        .find_map(|e| e.track.as_ref().and_then(Track::center))
 }
 
 fn filtered_activity_ids(

@@ -81,7 +81,7 @@ pub(super) fn ActivityRow(
     let map_center = Memo::new(move |_| {
         entry.with(|e| {
             e.as_ref()
-                .and_then(|e| e.track.as_ref().and_then(Track::first_valid_coordinate))
+                .and_then(|e| e.track.as_ref().and_then(Track::center))
         })
     });
     // Pre-formatted display data; via `PartialEq`, the memo only notifies when
