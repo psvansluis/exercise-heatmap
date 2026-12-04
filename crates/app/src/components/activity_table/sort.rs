@@ -69,6 +69,31 @@ pub(super) fn sort_entries(entries: &mut [&ActivityEntry], state: SortState) {
     });
 }
 
+/// Click cycle on a sort header: no sort becomes ascending, the next click
+/// toggles to descending, and the third returns to insertion order. A click
+/// on a different column always starts ascending.
+pub(super) fn next_sort_state(
+    current: Option<SortState>,
+    key: &'static str,
+    compare: ActivityCompare,
+) -> Option<SortState> {
+    match current {
+        Some(state) if state.key == key => match state.direction {
+            SortDirection::Ascending => Some(SortState {
+                key,
+                compare,
+                direction: SortDirection::Descending,
+            }),
+            SortDirection::Descending => None,
+        },
+        _ => Some(SortState {
+            key,
+            compare,
+            direction: SortDirection::Ascending,
+        }),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,5 +191,38 @@ mod tests {
             SortDirection::Descending,
         );
         assert_eq!(desc, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn click_cycle_runs_none_asc_desc_none_per_column() {
+        let mut current: Option<SortState> = None;
+
+        // A first click on a column sorts ascending.
+        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        assert_eq!(
+            current.map(|s| (s.key, s.direction)),
+            Some(("Timer time", SortDirection::Ascending))
+        );
+
+        // The next click toggles to descending, and the third returns to
+        // insertion order.
+        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        assert_eq!(
+            current.map(|s| (s.key, s.direction)),
+            Some(("Timer time", SortDirection::Descending))
+        );
+
+        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        assert!(current.is_none());
+
+        // A click on a different column starts ascending even if the active
+        // sort was descending.
+        current = next_sort_state(None, "Timer time", compare_timer_duration);
+        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        current = next_sort_state(current, "Timestamp", compare_timestamp);
+        assert_eq!(
+            current.map(|s| (s.key, s.direction)),
+            Some(("Timestamp", SortDirection::Ascending))
+        );
     }
 }

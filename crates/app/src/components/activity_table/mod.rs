@@ -12,8 +12,8 @@ use leptos::prelude::*;
 
 use row::{ActivityRow, ActivityTableRow};
 use sort::{
-    ActivityCompare, SortDirection, SortState, compare_distance, compare_timer_duration,
-    compare_timestamp, sort_entries,
+    ActivityCompare, SortState, compare_distance, compare_timer_duration, compare_timestamp,
+    next_sort_state, sort_entries,
 };
 use sortable_header::SortableHeader;
 
@@ -34,25 +34,10 @@ pub fn ActivityTable(
     // receive it as plain data and report clicks through `on_sort`.
     let sort = RwSignal::new(Option::<SortState>::default());
 
-    // One write-site for `sort`: a first click on a column sorts ascending,
-    // the next toggles, and the third clears back to insertion order.
+    // One write-site for `sort`; the click cycle lives in `sort.rs`.
     let on_sort = Callback::new(move |(key, compare): (&'static str, ActivityCompare)| {
         sort.update(|current| {
-            *current = match *current {
-                Some(state) if state.key == key => match state.direction {
-                    SortDirection::Ascending => Some(SortState {
-                        key,
-                        compare,
-                        direction: SortDirection::Descending,
-                    }),
-                    SortDirection::Descending => None,
-                },
-                _ => Some(SortState {
-                    key,
-                    compare,
-                    direction: SortDirection::Ascending,
-                }),
-            };
+            *current = next_sort_state(*current, key, compare);
         });
     });
 
