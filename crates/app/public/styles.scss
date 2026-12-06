@@ -51,17 +51,48 @@ body {
       to bottom,
       rgba(var(--mist-rgb), 1) 0%,
       rgba(var(--mist-rgb), 0.92) 350px,
-      rgba(var(--mist-rgb), 0.42) 100%
+      rgba(var(--mist-rgb), 0.32) 90%,
+      rgba(var(--mist-rgb), 0) 100%
     ),
     url("misty-forest-top.jpg");
   background-repeat: no-repeat, no-repeat;
   background-size:
     100% 100%,
-    100% auto;
+    150% auto;
   background-position:
     0 0,
     center bottom;
   background-attachment: scroll, fixed;
+}
+
+// The forest backdrop pans across the screen as the page scrolls: the visible
+// window travels from the image's right end to its left end, so the scenery
+// drifts left-to-right. The band asset is 1.5x wider than its on-screen strip
+// height requires, so at 150% width the strip keeps the approved scale while
+// the extra 50% of viewport width provides the pan travel; on very wide
+// viewports (or without scroll-timeline support) it just sits centered.
+@keyframes forest-pan {
+  from {
+    background-position:
+      0 0,
+      100% bottom;
+  }
+  to {
+    background-position:
+      0 0,
+      0% bottom;
+  }
+}
+
+// Desktop only: on the portrait cover-sized layer the pannable range is huge,
+// so a scroll-linked pan there would whip past.
+@media (min-width: 601px) {
+  @supports (animation-timeline: scroll()) {
+    body {
+      animation: forest-pan linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
 }
 
 .page-shell {
