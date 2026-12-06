@@ -9,7 +9,7 @@
     "Segoe UI",
     sans-serif;
   color: #1a1e2e;
-  background: #e8e0d4;
+  background: #e4e4e1;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -19,8 +19,8 @@
   --ink: #1a1e2e; // bluey black for dark-on-light
   --cream: #faf5eb; // creamy white for light-on-dark
   --parchment: #ede6d8eb; // index card surfaces
-  --ground: #454738; // deep redwood forest earth ground
-  --ground-wash: 69, 71, 56; // rgb tuple for canvas wash
+  --mist: #e4e4e1; // pale fog matte behind the forest backdrop
+  --mist-rgb: 228, 228, 225; // rgb tuple for the mist wash; must match --mist
   --olive: #4a5536; // primary green furniture
   --olive-deep: #3b4429; // deeper olive
   --olive-muted: #5c634c; // muted green for secondary text
@@ -45,19 +45,22 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background-color: var(--ground);
+  background-color: var(--mist);
   background-image:
     linear-gradient(
       to bottom,
-      rgba(var(--ground-wash), 1) 0%,
-      rgba(var(--ground-wash), 0.9) 350px,
-      rgba(var(--ground-wash), 0.2) 100%
+      rgba(var(--mist-rgb), 1) 0%,
+      rgba(var(--mist-rgb), 0.92) 350px,
+      rgba(var(--mist-rgb), 0.42) 100%
     ),
-    url("camo-pattern.jpg");
-  background-repeat: no-repeat, repeat;
+    url("misty-forest-top.jpg");
+  background-repeat: no-repeat, no-repeat;
   background-size:
     100% 100%,
-    380px 380px;
+    100% auto;
+  background-position:
+    0 0,
+    center bottom;
   background-attachment: scroll, fixed;
 }
 
@@ -546,6 +549,13 @@ body {
 }
 
 @media (max-width: 600px) {
+  // 100%-width strip is too short in portrait; crop-to-fill instead.
+  body {
+    background-size:
+      100% 100%,
+      cover;
+  }
+
   .page-shell {
     width: min(100% - 28px, 1120px);
     padding-top: 56px;
