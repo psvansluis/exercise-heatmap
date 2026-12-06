@@ -41,6 +41,19 @@ impl MapHandle {
         self.cancelled.get()
     }
 
+    /// Runs `f` with the live map, but only once the map is `Ready`.
+    ///
+    /// Must be called from inside an `Effect` body: reading `status` here is
+    /// what makes the effect re-run when the map becomes (or stops being)
+    /// ready.
+    pub(crate) fn with_ready_map(&self, status: RwSignal<MapStatus>, f: impl FnOnce(&Map)) {
+        if status.get() == MapStatus::Ready
+            && let Some(map) = self.get_map()
+        {
+            f(&map);
+        }
+    }
+
     /// Cancels pending work and drops the stored map through the adapter.
     pub(crate) fn dispose(&self) {
         self.cancelled.set(true);

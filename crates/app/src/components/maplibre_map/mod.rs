@@ -58,9 +58,15 @@ pub fn MapLibreMap(
     let handle = lifecycle::MapHandle::new();
 
     let options = Rc::new(MapOptions::openstreetmap(
+        // One-time snapshot of the center at map construction, taken
+        // untracked because component bodies run outside a reactive context.
         // The map is only mounted once a center exists (`MapWrapper`'s
-        // `Show` gates on it); the fallback only covers the transient state.
-        center.get().map(Coordinate::to_array).unwrap_or([0.0, 0.0]),
+        // `Show` gates on it); the fallback only covers the transient state,
+        // and later center changes flow through the center effect below.
+        center
+            .get_untracked()
+            .map(Coordinate::to_array)
+            .unwrap_or([0.0, 0.0]),
         zoom,
         min_zoom,
         max_zoom,
@@ -102,34 +108,29 @@ pub fn MapLibreMap(
     // already shows, so updates cost is proportional to what changed.
     Effect::new({
         let handle = handle.clone();
-        let mut rendered = IndexMap::<ActivityId, u64>::new();
         move |_| {
-            let current_status = status.get();
-            if current_status == MapStatus::Ready {
-                if let Some(map) = handle.get_map() {
-                    // Diagnostic timing: with() rebuilds the active entries
-                    // (the derive still clones each matching entry once) and
-                    // the fingerprint/diff pass runs against the borrow.
-                    let diff =
-                        active_entries.with(|entries| geojson::track_diff(&mut rendered, entries));
-                    if diff.change_count() > 0 {
-                        map.update_tracks(&diff, &activity_colors);
-                    }
+            handle.with_ready_map(status, |map| {
+                let mut rendered = IndexMap::<ActivityId, u64>::new();
+                // Diagnostic timing: with() rebuilds the active entries
+                // (the derive still clones each matching entry once) and
+                // the fingerprint/diff pass runs against the borrow.
+                let diff =
+                    active_entries.with(|entries| geojson::track_diff(&mut rendered, entries));
+                if diff.change_count() > 0 {
+                    map.update_tracks(&diff, &activity_colors);
                 }
-            }
+            });
         }
     });
 
     Effect::new({
         let handle = handle;
         move |_| {
-            if status.get() == MapStatus::Ready {
-                if let Some(map) = handle.get_map()
-                    && let Some(center) = center.get()
-                {
+            handle.with_ready_map(status, |map| {
+                if let Some(center) = center.get() {
                     map.update_center(center.to_array());
                 }
-            }
+            });
         }
     });
 
