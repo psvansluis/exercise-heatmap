@@ -50,15 +50,15 @@ body {
     linear-gradient(
       to bottom,
       rgba(var(--mist-rgb), 1) 0%,
-      rgba(var(--mist-rgb), 0.92) 350px,
-      rgba(var(--mist-rgb), 0.32) 90%,
+      rgba(var(--mist-rgb), 0.92) 250px,
+      rgba(var(--mist-rgb), 0.08) calc(100% - 250px),
       rgba(var(--mist-rgb), 0) 100%
     ),
     url("misty-forest-top.jpg");
   background-repeat: no-repeat, no-repeat;
   background-size:
     100% 100%,
-    150% auto;
+    125% auto;
   background-position:
     0 0,
     center bottom;
@@ -75,12 +75,12 @@ body {
   from {
     background-position:
       0 0,
-      100% bottom;
+      0% bottom;
   }
   to {
     background-position:
       0 0,
-      0% bottom;
+      100% bottom;
   }
 }
 
