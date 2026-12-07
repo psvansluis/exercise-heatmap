@@ -108,9 +108,9 @@ pub fn MapLibreMap(
     // already shows, so updates cost is proportional to what changed.
     Effect::new({
         let handle = handle.clone();
+        let mut rendered = IndexMap::<ActivityId, u64>::new();
         move |_| {
             handle.with_ready_map(status, |map| {
-                let mut rendered = IndexMap::<ActivityId, u64>::new();
                 // Diagnostic timing: with() rebuilds the active entries
                 // (the derive still clones each matching entry once) and
                 // the fingerprint/diff pass runs against the borrow.
