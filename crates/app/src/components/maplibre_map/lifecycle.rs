@@ -47,7 +47,7 @@ impl MapHandle {
     /// what makes the effect re-run when the map becomes (or stops being)
     /// ready.
     pub(crate) fn with_ready_map(&self, status: RwSignal<MapStatus>, f: impl FnOnce(&Map)) {
-        if status.get() == MapStatus::Ready
+        if status.with(|s| *s == MapStatus::Ready)
             && let Some(map) = self.get_map()
         {
             f(&map);
