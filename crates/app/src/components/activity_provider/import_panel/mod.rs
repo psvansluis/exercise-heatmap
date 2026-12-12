@@ -5,9 +5,17 @@ use exercise_import::{
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{Event, File, HtmlDialogElement, HtmlInputElement};
+use web_sys::{Event, File, HtmlInputElement};
 
 use crate::utils::sleep_ms;
+
+mod clear_dialog;
+mod file_row;
+mod icons;
+
+use clear_dialog::ClearDialog;
+use file_row::FileRowView;
+use icons::{file_type_icon, import_icon, trash_icon};
 
 const MAX_UPLOAD_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -69,7 +77,7 @@ pub fn ImportPanel(
     let files = ui.files;
     let imported = ui.imported;
 
-    let has_files = move || !files.get().is_empty();
+    let has_files = move || !files.with(|f| f.is_empty());
     let is_finished = move || !is_importing.get() && has_files();
 
     let status = move || {
@@ -105,7 +113,7 @@ pub fn ImportPanel(
                     <For
                         each=move || files.get()
                         key=|row| row.id
-                        children=move |row| render_file_row(row)
+                        children=move |row| view! { <FileRowView row /> }
                     />
                 </ul>
             </Show>
@@ -129,7 +137,7 @@ pub fn ImportPanel(
                         type="button"
                         class="clear-trigger"
                         disabled=move || is_importing.get() || !can_clear.get()
-                        on:click=|_| open_clear_dialog()
+                        on:click=|_| clear_dialog::open_clear_dialog()
                     >
                         {trash_icon()}
                         <span>"Clear"</span>
@@ -138,97 +146,7 @@ pub fn ImportPanel(
             </div>
         </section>
 
-        <dialog id="clear-dialog" class="clear-dialog" aria-labelledby="clear-dialog-title">
-            <h3 id="clear-dialog-title">"Clear stored data?"</h3>
-            <p>
-                "All locally stored activities and their tracks will be deleted. This cannot be undone."
-            </p>
-            <div class="dialog-actions">
-                <button type="button" class="dialog-cancel" on:click=|_| close_clear_dialog()>
-                    "Cancel"
-                </button>
-                <button
-                    type="button"
-                    class="dialog-confirm"
-                    on:click=move |_| {
-                        on_clear.run(());
-                        // The panel's ledger describes the data being cleared.
-                        files.set(Vec::new());
-                        imported.set(0);
-                        close_clear_dialog();
-                    }
-                >
-                    "Clear data"
-                </button>
-            </div>
-        </dialog>
-    }
-}
-
-fn render_file_row(row: FileRow) -> impl IntoView {
-    let error = row.error;
-    let percent = move || {
-        let (done, total) = row.progress.get();
-        if total == 0 {
-            0
-        } else {
-            done * 100 / total
-        }
-    };
-    view! {
-        <li class="file-row" class:error=move || error.get().is_some() title=move || error.get()>
-            <span class="file-kind">{file_type_icon(row.kind)}</span>
-            <div
-                class="file-progress"
-                role="progressbar"
-                aria-label=row.name.clone()
-                aria-valuemin=0
-                aria-valuemax=100
-                aria-valuenow=percent
-            >
-                <div class="file-fill" style:width=move || format!("{}%", percent())></div>
-                <span class="file-name">{row.name.clone()}</span>
-            </div>
-            {move || -> AnyView {
-                match error.get() {
-                    Some(_) => {
-                        view! { <span class="file-count error">{alert_icon()}</span> }.into_any()
-                    }
-                    None => {
-                        let (done, total) = row.progress.get();
-                        if total > 0 && done >= total {
-                            view! { <span class="file-count">{check_icon()}</span> }.into_any()
-                        } else if total > 0 {
-                            view! {
-                                <span class="file-count">{format!("{done}/{total}")}</span>
-                            }
-                            .into_any()
-                        } else {
-                            view! { <span class="file-count"></span> }.into_any()
-                        }
-                    }
-                }
-            }}
-        </li>
-    }
-}
-
-fn clear_dialog_element() -> Option<HtmlDialogElement> {
-    document()
-        .get_element_by_id("clear-dialog")?
-        .dyn_into::<HtmlDialogElement>()
-        .ok()
-}
-
-fn open_clear_dialog() {
-    if let Some(dialog) = clear_dialog_element() {
-        let _ = dialog.show_modal();
-    }
-}
-
-fn close_clear_dialog() {
-    if let Some(dialog) = clear_dialog_element() {
-        dialog.close();
+        <ClearDialog on_clear files imported />
     }
 }
 
@@ -246,7 +164,11 @@ fn handle_file_change(event: Event, ui: ImportUi) {
             let id = ui.next_id.get_untracked();
             ui.next_id.set(id + 1);
             let name = file.name();
-            let total = if file_kind(&name) == FileKind::Zip { 0 } else { 1 };
+            let total = if file_kind(&name) == FileKind::Zip {
+                0
+            } else {
+                1
+            };
             FileRow {
                 id,
                 name,
@@ -355,9 +277,7 @@ async fn process_zip_events(
                 sleep_ms(0).await;
             }
             ImportEvent::Warning(warning) => {
-                let path = warning
-                    .path
-                    .unwrap_or_else(|| file_name.to_string());
+                let path = warning.path.unwrap_or_else(|| file_name.to_string());
                 log::warn!("import warning in {path}: {}", warning.message);
                 sleep_ms(0).await;
             }
@@ -376,7 +296,8 @@ fn emit_activity(outcome: ImportEntryOutcome, ui: &ImportUi, row: &FileRow) {
     match outcome {
         ImportEntryOutcome::Reconciled { activity, track }
         | ImportEntryOutcome::TrackOnly { activity, track } => {
-            ui.on_activity.run(ActivityEntry::new(activity, Some(track)));
+            ui.on_activity
+                .run(ActivityEntry::new(activity, Some(track)));
             ui.imported.update(|count| *count += 1);
         }
         ImportEntryOutcome::MetadataOnly { activity, .. } => {
@@ -384,47 +305,11 @@ fn emit_activity(outcome: ImportEntryOutcome, ui: &ImportUi, row: &FileRow) {
             ui.imported.update(|count| *count += 1);
         }
         ImportEntryOutcome::Duplicate { path } => {
-            row.error.set(Some(format!("Duplicate activity at {path}.")));
+            row.error
+                .set(Some(format!("Duplicate activity at {path}.")));
         }
         ImportEntryOutcome::Malformed { path, reason } => {
             row.error.set(Some(format!("{path}: {reason}")));
         }
     }
-}
-
-// ── Icons ────────────────────────────────────────────────────────────────
-// One authored set: 16×16, 1.5 stroke, round caps, currentColor.
-
-fn icon(path: &'static str) -> impl IntoView {
-    view! {
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor"
-            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
-            aria-hidden="true">
-            <path d=path />
-        </svg>
-    }
-}
-
-fn file_type_icon(kind: FileKind) -> impl IntoView {
-    match kind {
-        FileKind::Gpx => icon("M3 13 C 6 13 6 8 9 8 S 12 3 13 3 M3 13 h.01 M13 3 h.01"),
-        FileKind::Fit => icon("M6 4.5 V2.5 h4 v2 M6 11.5 v2 h4 v-2 M4 4.5 h8 v7 H4 Z M8 6.8 v1.8 h1.6"),
-        FileKind::Zip => icon("M2.5 3 h11 v3 h-11 Z M3.5 6 v6.5 a1 1 0 0 0 1 1 h7 a1 1 0 0 0 1-1 V6 M6.5 8.5 h3"),
-    }
-}
-
-fn import_icon() -> impl IntoView {
-    icon("M8 2.5 v6.5 M5 6.5 l3 3 3-3 M2.5 11 v1.5 a1 1 0 0 0 1 1 h9 a1 1 0 0 0 1-1 V11")
-}
-
-fn trash_icon() -> impl IntoView {
-    icon("M3 4.5 h10 M6 4.5 V3.5 a1 1 0 0 1 1-1 h2 a1 1 0 0 1 1 1 v1 M4.5 4.5 l.7 8.5 a1 1 0 0 0 1 .9 h3.6 a1 1 0 0 0 1-.9 l.7-8.5 M6.7 7.5 v3.5 M9.3 7.5 v3.5")
-}
-
-fn check_icon() -> impl IntoView {
-    icon("M3.5 8.5 l3 3 6-7")
-}
-
-fn alert_icon() -> impl IntoView {
-    icon("M8 2.8 l6.2 10.2 a.7.7 0 0 1-.6 1.1 H2.4 a.7.7 0 0 1-.6-1.1 Z M8 6.5 v3 M8 11.4 v.01")
 }
