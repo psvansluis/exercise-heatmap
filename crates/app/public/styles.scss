@@ -37,6 +37,19 @@
   --rail: #cec5b4; // slider rail, muted surface
 }
 
+// ── Field-paper card surface ──
+// Every card reads as a physical sheet of ruled paper from the field desk
+// rather than a flat rounded rectangle. ruled-paper-tint.png is derived from
+// the scanned lined-paper sheet (public/lined-paper-2.png): its gray marks
+// re-tinted to faded brown ink, its ruling amplified and its fiber grain
+// softened, because at the scan's native strength the ruling all but vanishes
+// over the parchment tone.
+@mixin field-paper($base: var(--parchment)) {
+  background-color: $base;
+  background-image: url("ruled-paper-tint.png");
+  background-size: 412px 300px;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -107,7 +120,7 @@ body {
   padding: clamp(28px, 4vw, 44px) clamp(20px, 4vw, 36px);
   border: 1px solid var(--divider);
   border-radius: 14px;
-  background: var(--parchment);
+  @include field-paper;
   box-shadow: 0 12px 36px rgba(58, 62, 50, 0.08);
   box-sizing: border-box;
   transition:
@@ -140,7 +153,7 @@ body {
   overflow: hidden;
   border: 1px solid var(--divider);
   border-radius: 14px;
-  background: var(--parchment);
+  @include field-paper;
   box-shadow:
     0 24px 70px rgba(58, 62, 50, 0.12),
     0 2px 8px rgba(58, 62, 50, 0.05);
@@ -228,7 +241,7 @@ body {
   transform: translate(-50%, -50%);
   border: 1px solid var(--divider);
   border-radius: 10px;
-  background: rgba(240, 234, 216, 0.94);
+  @include field-paper(rgba(240, 234, 216, 0.94));
   box-shadow: 0 12px 36px rgba(58, 62, 50, 0.12);
   text-align: center;
   pointer-events: none;
@@ -268,7 +281,7 @@ body {
   text-align: center;
   border: 1px solid var(--divider);
   border-radius: 10px;
-  background: var(--parchment);
+  @include field-paper;
   box-shadow: 0 4px 16px rgba(58, 62, 50, 0.05);
   box-sizing: border-box;
 }
@@ -278,7 +291,7 @@ body {
   padding: clamp(20px, 3vw, 30px);
   border: 1px solid var(--divider);
   border-radius: 14px;
-  background: var(--parchment);
+  @include field-paper;
   box-shadow: 0 18px 50px rgba(58, 62, 50, 0.08);
   transition:
     padding 0.25s ease,
@@ -428,7 +441,7 @@ body {
   overflow: auto;
   border: 1px solid var(--divider);
   border-radius: 10px;
-  background: var(--parchment);
+  @include field-paper;
   box-shadow: 0 4px 16px rgba(58, 62, 50, 0.05);
 }
 
@@ -440,7 +453,7 @@ body {
   color: var(--ink);
   font-size: 0.85rem;
   text-align: left;
-  background: var(--parchment);
+  background: transparent;
 }
 
 .activity-table th,
@@ -516,7 +529,7 @@ body {
 }
 
 .activity-table tbody tr {
-  background: var(--parchment);
+  background: transparent;
   transition:
     opacity 0.15s ease,
     background-color 0.15s ease,
@@ -624,7 +637,7 @@ body {
   padding: 20px 24px;
   border: 1px dashed var(--divider);
   border-radius: 12px;
-  background: var(--parchment);
+  @include field-paper;
   box-shadow: 0 4px 16px rgba(58, 62, 50, 0.05);
   box-sizing: border-box;
 }
@@ -794,7 +807,7 @@ body {
   padding: 6px 0;
   overflow-y: auto;
   list-style: none;
-  background: var(--parchment);
+  @include field-paper;
   border: 1px solid var(--divider);
   border-radius: 8px;
   box-shadow:
@@ -1032,7 +1045,7 @@ body {
   padding: clamp(16px, 2.5vw, 24px);
   border: 1px solid var(--divider);
   border-radius: 14px;
-  background: var(--parchment);
+  @include field-paper;
   box-shadow: 0 12px 36px rgba(58, 62, 50, 0.06);
 }
 

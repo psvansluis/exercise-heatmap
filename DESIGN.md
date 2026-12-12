@@ -196,7 +196,7 @@ Subtle ambient shadowing with warm olive-ground undertones (`rgba(58, 62, 50, ..
 
 ### Filing Cards
 
-- **Index Card Surface:** Parchment cream (`#f0ead8`), framed by a 1px Divider Tan stroke (`#c8b898`).
+- **Index Card Surface:** Parchment cream (`#f0ead8`) overlaid with the ruled field-paper texture (`ruled-paper-tint.png`, tiled at native 412×300), framed by a 1px Divider Tan stroke (`#c8b898`). The texture is derived from the scanned lined-paper sheet (`public/lined-paper-2.png`): its gray marks re-tinted to faded brown ink and its coverage amplified, so the ruling and fiber grain stay visible over the parchment tone. Applied by the `field-paper` SCSS mixin to every card-style surface.
 
 ### Data Tables
 
