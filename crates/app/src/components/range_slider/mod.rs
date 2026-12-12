@@ -120,8 +120,7 @@ pub fn RangeSlider<T: SliderValue>(
             }
             Gesture::Drag(slider_end, _) => {
                 let current = into_slider(selected.get_untracked());
-                let value =
-                    slider_end.clamped(value, current, (geometry.min(), geometry.max()));
+                let value = slider_end.clamped(value, current, (geometry.min(), geometry.max()));
                 gesture.set(Some(Gesture::Drag(slider_end, value)));
             }
         }
