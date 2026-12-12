@@ -1,382 +1,172 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T12:08:48+01:00",
+  "generatedAt": "2026-12-12T21:25:00+01:00",
   "title": "Design System: Exercise Explorer (Field Operations Desk)",
   "extensions": {
     "colorMeta": {
-      "olive-drab": {
+      "olive": {
         "role": "primary",
-        "displayName": "Olive Drab",
+        "displayName": "Olive",
         "canonical": "#4a5536",
-        "tonalRamp": [
-          "#1f2416",
-          "#2c3320",
-          "#3a442b",
-          "#4a5536",
-          "#5d6a44",
-          "#728254",
-          "#8c9e6c",
-          "#adc08b"
-        ]
+        "tonalRamp": ["#1f2416", "#2c3320", "#3a442b", "#4a5536", "#5d6a44", "#728254", "#8c9e6c", "#adc08b"]
       },
       "olive-deep": {
         "role": "primary",
         "displayName": "Olive Deep",
         "canonical": "#3b4429",
-        "tonalRamp": [
-          "#0b0c07",
-          "#161a10",
-          "#222718",
-          "#2e3520",
-          "#3b4429",
-          "#666d58",
-          "#999e90",
-          "#c8cbc3"
-        ]
+        "tonalRamp": ["#0b0c07", "#161a10", "#222718", "#2e3520", "#3b4429", "#666d58", "#999e90", "#c8cbc3"]
       },
       "olive-muted": {
         "role": "neutral",
         "displayName": "Olive Muted",
-        "canonical": "#6b7258",
-        "tonalRamp": [
-          "#131510",
-          "#292b21",
-          "#3e4233",
-          "#535945",
-          "#6b7258",
-          "#8c917d",
-          "#b2b6a8",
-          "#d6d8d0"
-        ]
+        "canonical": "#5c634c",
+        "tonalRamp": ["#0a0d03", "#232718", "#3f4532", "#5c634c", "#7f8671", "#a2a895", "#c7ccbc", "#ecf1e3"]
       },
-      "army-brown": {
+      "brown": {
         "role": "secondary",
-        "displayName": "Army Brown",
-        "canonical": "#6b5340",
-        "tonalRamp": [
-          "#2e231b",
-          "#413227",
-          "#564233",
-          "#6b5340",
-          "#846750",
-          "#9e7d62",
-          "#b99677",
-          "#d4b395"
-        ]
+        "displayName": "Brown",
+        "canonical": "#5c4333",
+        "tonalRamp": ["#150701", "#332014", "#5c4333", "#735c4d", "#937d70", "#b4a195", "#d6c6bc", "#f8ece4"]
       },
-      "army-brown-deep": {
+      "brown-deep": {
         "role": "secondary",
-        "displayName": "Army Brown Deep",
-        "canonical": "#554230",
-        "tonalRamp": [
-          "#0f0c09",
-          "#201912",
-          "#31261c",
-          "#423325",
-          "#554230",
-          "#7a6c5e",
-          "#a79d93",
-          "#cfcac5"
-        ]
+        "displayName": "Brown Deep",
+        "canonical": "#463226",
+        "tonalRamp": ["#140802", "#322116", "#463226", "#6f5d52", "#8f7f75", "#b0a29a", "#d2c7c0", "#f5ece8"]
       },
       "khaki": {
         "role": "secondary",
         "displayName": "Khaki",
-        "canonical": "#c4a870",
-        "tonalRamp": [
-          "#231e14",
-          "#4a402b",
-          "#726141",
-          "#998357",
-          "#c4a870",
-          "#d1bb8f",
-          "#e0d2b5",
-          "#eee7d7"
-        ]
+        "canonical": "#b89f74",
+        "tonalRamp": ["#100a02", "#2d2312", "#4d4028", "#705f41", "#947f5b", "#b89f74", "#dcc6a0", "#ffeccb"]
+      },
+      "khaki-muted": {
+        "role": "secondary",
+        "displayName": "Khaki Muted",
+        "canonical": "#9c845c",
+        "tonalRamp": ["#120900", "#2f230e", "#4f3f25", "#715e3e", "#9c845c", "#b8a27d", "#dac6a6", "#fdecd1"]
       },
       "signal-orange": {
         "role": "primary",
         "displayName": "Signal Orange",
         "canonical": "#d4682a",
-        "tonalRamp": [
-          "#5a260b",
-          "#7b3611",
-          "#a44a19",
-          "#d4682a",
-          "#e27e44",
-          "#ec9865",
-          "#f4b48d",
-          "#fad2b9"
-        ]
+        "tonalRamp": ["#5a260b", "#7b3611", "#a44a19", "#d4682a", "#e27e44", "#ec9865", "#f4b48d", "#fad2b9"]
       },
-      "signal-orange-deep": {
+      "signal-deep": {
         "role": "primary",
-        "displayName": "Signal Orange Deep",
+        "displayName": "Signal Deep",
         "canonical": "#b85620",
-        "tonalRamp": [
-          "#210f06",
-          "#46210c",
-          "#6b3213",
-          "#904319",
-          "#b85620",
-          "#c87b51",
-          "#daa78b",
-          "#ebd0c1"
-        ]
+        "tonalRamp": ["#210f06", "#46210c", "#6b3213", "#904319", "#b85620", "#c87b51", "#daa78b", "#ebd0c1"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1a1e2e",
+        "tonalRamp": ["#0b0d14", "#121520", "#1a1e2e", "#252b40", "#333b55", "#444e6f", "#5b668d", "#7884ad"]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#faf5eb",
+        "tonalRamp": ["#c2bcaf", "#d2ccbe", "#e1dcce", "#ede8dc", "#faf5eb", "#fcf9f2", "#fdfbf6", "#ffffff"]
       },
       "parchment": {
         "role": "neutral",
         "displayName": "Parchment",
-        "canonical": "#f0ead8",
-        "tonalRamp": [
-          "#b5ab93",
-          "#c6bba3",
-          "#d6ccb4",
-          "#e4dac5",
-          "#f0ead8",
-          "#f6f2e6",
-          "#faf7f0",
-          "#fefdfa"
-        ]
+        "canonical": "#ede6d8eb",
+        "tonalRamp": ["#0c0b09", "#262522", "#44423d", "#64615b", "#86827a", "#aaa49a", "#cfc8bc", "#ede6d8"]
       },
-      "cream-white": {
+      "mist": {
         "role": "neutral",
-        "displayName": "Cream White",
-        "canonical": "#faf5eb",
-        "tonalRamp": [
-          "#c2bcaf",
-          "#d2ccbe",
-          "#e1dcce",
-          "#ede8dc",
-          "#faf5eb",
-          "#fcf9f2",
-          "#fdfbf6",
-          "#ffffff"
-        ]
+        "displayName": "Mist",
+        "canonical": "#e4e4e1",
+        "tonalRamp": ["#0b0b0b", "#252524", "#424241", "#616160", "#828281", "#a5a5a3", "#c9c9c7", "#e4e4e1"]
       },
-      "ink-blue-black": {
+      "field-dark": {
         "role": "neutral",
-        "displayName": "Ink Blue Black",
-        "canonical": "#1a1e2e",
-        "tonalRamp": [
-          "#0b0d14",
-          "#121520",
-          "#1a1e2e",
-          "#252b40",
-          "#333b55",
-          "#444e6f",
-          "#5b668d",
-          "#7884ad"
-        ]
+        "displayName": "Field Dark",
+        "canonical": "#2c2e24",
+        "tonalRamp": ["#0b0c06", "#2c2e24", "#41433a", "#60625a", "#82837c", "#a4a69f", "#c9cac5", "#eeefeb"]
       },
-      "field-ground": {
+      "divider": {
         "role": "neutral",
-        "displayName": "Field Ground",
-        "canonical": "#e8e0d4",
-        "tonalRamp": [
-          "#9e9587",
-          "#b0a798",
-          "#c2b9aa",
-          "#d5cbbe",
-          "#e8e0d4",
-          "#efe9e0",
-          "#f5f1eb",
-          "#faf8f4"
-        ]
-      },
-      "divider-tan": {
-        "role": "neutral",
-        "displayName": "Divider Tan",
-        "canonical": "#c8b898",
-        "tonalRamp": [
-          "#24211b",
-          "#4c463a",
-          "#746b58",
-          "#9c9077",
-          "#c8b898",
-          "#d4c8af",
-          "#e2dac9",
-          "#f0ebe2"
-        ]
+        "displayName": "Divider",
+        "canonical": "#bab39f",
+        "tonalRamp": ["#0d0b07", "#27251e", "#454238", "#656154", "#888273", "#bab39f", "#cfc9b6", "#f4eede"]
       },
       "divider-light": {
         "role": "neutral",
         "displayName": "Divider Light",
-        "canonical": "#d8ceb8",
-        "tonalRamp": [
-          "#272521",
-          "#524e46",
-          "#7d776b",
-          "#a8a190",
-          "#d8ceb8",
-          "#e1d9c8",
-          "#ebe6da",
-          "#f4f1eb"
-        ]
+        "canonical": "#cec7b7",
+        "tonalRamp": ["#0c0b08", "#272520", "#45423b", "#656158", "#878277", "#aaa597", "#cec7b7", "#f4eee0"]
       },
       "header-tint": {
         "role": "neutral",
         "displayName": "Header Tint",
-        "canonical": "#ece4d4",
-        "tonalRamp": [
-          "#2a2926",
-          "#5a5751",
-          "#89847b",
-          "#b8b2a5",
-          "#ece4d4",
-          "#f0eadd",
-          "#f5f1e9",
-          "#faf7f3"
-        ]
+        "canonical": "#e4ddcf",
+        "tonalRamp": ["#0c0b09", "#262522", "#44423d", "#64615a", "#868279", "#aaa49a", "#cfc8bc", "#e4ddcf"]
       },
-      "rail-tan": {
+      "rail": {
         "role": "neutral",
-        "displayName": "Rail Tan",
-        "canonical": "#d8ceb4",
-        "tonalRamp": [
-          "#272520",
-          "#524e44",
-          "#7d7768",
-          "#a8a18c",
-          "#d8ceb4",
-          "#e1d9c4",
-          "#ebe6d8",
-          "#f4f1ea"
-        ]
+        "displayName": "Rail",
+        "canonical": "#cec5b4",
+        "tonalRamp": ["#0c0b08", "#272520", "#45413a", "#666157", "#888276", "#aca496", "#cec5b4", "#f6eede"]
       },
       "map-run": {
         "role": "category",
         "displayName": "Map Run",
         "canonical": "#e0523c",
-        "tonalRamp": [
-          "#280f0b",
-          "#551f17",
-          "#823023",
-          "#af402f",
-          "#e0523c",
-          "#e77867",
-          "#efa59a",
-          "#f6cfc8"
-        ]
+        "tonalRamp": ["#280f0b", "#551f17", "#823023", "#af402f", "#e0523c", "#e77867", "#efa59a", "#f6cfc8"]
       },
       "map-ride": {
         "role": "category",
         "displayName": "Map Ride",
         "canonical": "#2564eb",
-        "tonalRamp": [
-          "#07122a",
-          "#0e2659",
-          "#153a88",
-          "#1d4eb7",
-          "#2564eb",
-          "#5586ef",
-          "#8eaef5",
-          "#c2d4f9"
-        ]
+        "tonalRamp": ["#07122a", "#0e2659", "#153a88", "#1d4eb7", "#2564eb", "#5586ef", "#8eaef5", "#c2d4f9"]
       },
       "map-walk": {
         "role": "category",
         "displayName": "Map Walk",
         "canonical": "#0d9489",
-        "tonalRamp": [
-          "#021b19",
-          "#053834",
-          "#08564f",
-          "#0a736b",
-          "#0d9489",
-          "#42aca3",
-          "#81c7c2",
-          "#bbe1de"
-        ]
+        "tonalRamp": ["#021b19", "#053834", "#08564f", "#0a736b", "#0d9489", "#42aca3", "#81c7c2", "#bbe1de"]
       },
       "map-swim": {
         "role": "category",
         "displayName": "Map Swim",
         "canonical": "#0284c7",
-        "tonalRamp": [
-          "#001824",
-          "#01324c",
-          "#014d73",
-          "#02679b",
-          "#0284c7",
-          "#3a9fd3",
-          "#7bbfe2",
-          "#b8ddef"
-        ]
+        "tonalRamp": ["#001824", "#01324c", "#014d73", "#02679b", "#0284c7", "#3a9fd3", "#7bbfe2", "#b8ddef"]
       },
       "map-default": {
         "role": "category",
         "displayName": "Map Default",
         "canonical": "#7c3aed",
-        "tonalRamp": [
-          "#160a2b",
-          "#2f165a",
-          "#482289",
-          "#612db9",
-          "#7c3aed",
-          "#9965f1",
-          "#bb99f6",
-          "#dac8fa"
-        ]
+        "tonalRamp": ["#160a2b", "#2f165a", "#482289", "#612db9", "#7c3aed", "#9965f1", "#bb99f6", "#dac8fa"]
       }
     },
     "typographyMeta": {
-      "display": {
-        "displayName": "Special Elite Display",
-        "purpose": "Hero page title and primary statements."
-      },
-      "headline": {
-        "displayName": "Special Elite Headline",
-        "purpose": "Section panel titles."
-      },
-      "body": {
-        "displayName": "Inter Body",
-        "purpose": "Descriptive paragraphs and reading passages."
-      },
-      "table": {
-        "displayName": "Inter Table",
-        "purpose": "Tabular records and numbers."
-      },
-      "table-header": {
-        "displayName": "Operational Header",
-        "purpose": "Table headers and telemetry labels."
-      }
+      "display": { "displayName": "Special Elite Display", "purpose": "Hero page title; compresses left-aligned in the compact hero state." },
+      "headline": { "displayName": "Special Elite Headline", "purpose": "Section panel titles." },
+      "label": { "displayName": "Operational Label", "purpose": "Map toolbar labels and status readouts." },
+      "body": { "displayName": "Inter Body", "purpose": "Descriptive paragraphs and reading passages." },
+      "table": { "displayName": "Inter Table", "purpose": "Tabular records and numbers." },
+      "table-header": { "displayName": "Typed Table Header", "purpose": "Sticky column headers." }
     },
     "shadows": [
-      {
-        "purpose": "Ambient depth for import and filter panels.",
-        "name": "card-ambient",
-        "value": "0 18px 50px rgba(58, 62, 50, 0.08)"
-      },
-      {
-        "purpose": "Layered elevation for the map panel.",
-        "name": "map-panel",
-        "value": "0 24px 70px rgba(58, 62, 50, 0.12), 0 2px 8px rgba(58, 62, 50, 0.05)"
-      },
-      {
-        "purpose": "Elevation for floating menus.",
-        "name": "dropdown-menu",
-        "value": "0 8px 24px rgba(58, 62, 50, 0.12)"
-      }
+      { "name": "card-ambient", "value": "0 18px 50px rgba(58, 62, 50, 0.08)", "purpose": "Import panel." },
+      { "name": "panel-mid", "value": "0 12px 36px rgba(58, 62, 50, 0.06)", "purpose": "Hero and filter panels; 0.12 variant for floating overlays." },
+      { "name": "map-panel", "value": "0 24px 70px rgba(58, 62, 50, 0.12), 0 2px 8px rgba(58, 62, 50, 0.05)", "purpose": "Deepest two-stage elevation for the map panel." },
+      { "name": "dropdown-menu", "value": "0 12px 32px rgba(58, 62, 50, 0.16), 0 2px 6px rgba(58, 62, 50, 0.08)", "purpose": "Floating option lists." },
+      { "name": "quiet", "value": "0 4px 16px rgba(58, 62, 50, 0.05)", "purpose": "Footer, table shell, and empty states." },
+      { "name": "inset-form", "value": "inset 0 1px 2px rgba(58, 62, 50, 0.04)", "purpose": "Select triggers and slider wells." }
     ],
     "motion": [
-      {
-        "purpose": "Short color transition for interactive controls.",
-        "name": "control-hover",
-        "value": "background 0.15s ease"
-      },
-      {
-        "purpose": "Activity-row hover and filter state changes.",
-        "name": "row-state",
-        "value": "opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease"
-      }
+      { "name": "control-hover", "value": "background 0.15s ease", "purpose": "Short color transition for interactive controls." },
+      { "name": "row-state", "value": "opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease", "purpose": "Activity-row hover and filter state changes." },
+      { "name": "panel-collapse", "value": "padding 0.25s ease, box-shadow 0.25s ease", "purpose": "Import panel compact transition." },
+      { "name": "hero-collapse", "value": "padding 0.5s ease, margin 0.5s ease, font-size 0.5s ease", "purpose": "Hero compact transition." },
+      { "name": "forest-pan", "value": "background-position linear both, animation-timeline: scroll(root block)", "purpose": "Desktop-only scroll-linked pan of the fixed misty-forest backdrop." }
     ],
-    "breakpoints": [
-      {
-        "name": "mobile",
-        "value": "600px"
-      }
-    ]
+    "breakpoints": [{ "name": "mobile", "value": "600px" }]
   },
   "components": [
     {
@@ -388,54 +178,55 @@
       "css": ".ds-file-button { position: relative; display: inline-flex; min-height: 46px; align-items: center; justify-content: center; padding: 0 20px; overflow: hidden; border-radius: 8px; background: #4a5536; color: #faf5eb; font: 700 0.9rem Inter, sans-serif; transition: background 0.15s ease; } .ds-file-button:hover { background: #d4682a; } .ds-file-button:focus-within { outline: 2px solid #d4682a; outline-offset: 2px; } .ds-file-button input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }"
     },
     {
-      "refersTo": "clear-data-button",
-      "name": "Clear Data Button",
-      "html": "<button class=\"ds-clear-button\" type=\"button\">Clear stored data</button>",
-      "description": "Quiet secondary action with an orange-tinted hover and visible focus ring.",
-      "kind": "button",
-      "css": ".ds-clear-button { min-height: 34px; padding: 0 14px; border: 1px solid #c8b898; border-radius: 8px; background: transparent; color: #6b5340; font: 600 0.8rem Inter, sans-serif; transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease; } .ds-clear-button:hover:not(:disabled) { border-color: #d4682a; background: rgba(212,104,42,0.08); color: #b85620; } .ds-clear-button:focus-visible { outline: 2px solid #d4682a; outline-offset: 2px; } .ds-clear-button:disabled { opacity: 0.45; }"
-    },
-    {
       "refersTo": "card-panel",
       "name": "Import Panel",
       "html": "<section class=\"ds-import-panel\"><h2>Import activity files</h2><p>Choose GPX, FIT, FIT.GZ, or ZIP files. Files are processed in this browser.</p><button type=\"button\">Choose files</button></section>",
-      "description": "Parchment file-import surface with a typed section heading and restrained ambient depth.",
+      "description": "Translucent parchment file-import surface with ruled field-paper texture (field-paper mixin), a typed section heading, and ambient depth.",
       "kind": "card",
-      "css": ".ds-import-panel { margin-bottom: 28px; padding: clamp(20px, 3vw, 30px); border: 1px solid #c8b898; border-radius: 14px; background: #f0ead8; box-shadow: 0 18px 50px rgba(58,62,50,0.08); } .ds-import-panel h2 { margin: 0 0 7px; color: #1a1e2e; font: 400 clamp(1.4rem,3vw,1.9rem)/1.2 \"Special Elite\", \"Courier New\", monospace; } .ds-import-panel p { color: #6b7258; line-height: 1.55; }"
+      "css": ".ds-import-panel { margin-bottom: 28px; padding: clamp(20px, 3vw, 30px); border: 1px solid #bab39f; border-radius: 14px; background-color: #ede6d8; background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgba(107,83,64,0.15) 25px 26px); box-shadow: 0 18px 50px rgba(58,62,50,0.08); } .ds-import-panel h2 { margin: 0 0 7px; color: #1a1e2e; font: 400 clamp(1.4rem,3vw,1.9rem)/1.2 \"Special Elite\", \"Courier New\", monospace; } .ds-import-panel p { color: #5c634c; line-height: 1.55; }"
     },
     {
       "refersTo": "table-container",
       "name": "Activity Table",
       "html": "<div class=\"ds-table-shell\"><table><thead><tr><th>Activity name</th><th>Distance</th><th>Elapsed time</th></tr></thead><tbody><tr><td>Morning run</td><td>8.42 km</td><td>46:18</td></tr></tbody></table></div>",
-      "description": "Scrollable parchment record table with a sticky typed header and quiet row divisions.",
+      "description": "Scrollable field-paper record table with a sticky typed header and quiet row divisions.",
       "kind": "custom",
-      "css": ".ds-table-shell { max-height: min(64vh,720px); overflow: auto; border: 1px solid #c8b898; border-radius: 10px; background: #f0ead8; } .ds-table-shell table { width: 100%; border-collapse: separate; border-spacing: 0; color: #1a1e2e; font: 400 0.85rem/1.4 Inter, sans-serif; text-align: left; } .ds-table-shell th,.ds-table-shell td { padding: 12px 14px; border-bottom: 1px solid #d8ceb8; vertical-align: top; } .ds-table-shell th { position: sticky; top: 0; background: #ece4d4; color: #6b5340; font: 400 0.74rem \"Special Elite\", \"Courier New\", monospace; } .ds-table-shell tbody tr:hover { background: rgba(196,168,112,0.14); }"
+      "css": ".ds-table-shell { max-height: min(64vh,720px); overflow: auto; border: 1px solid #bab39f; border-radius: 10px; background-color: #ede6d8; background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgba(107,83,64,0.15) 25px 26px); box-shadow: 0 4px 16px rgba(58,62,50,0.05); } .ds-table-shell table { width: 100%; border-collapse: separate; border-spacing: 0; color: #1a1e2e; font: 400 0.85rem/1.4 Inter, sans-serif; text-align: left; } .ds-table-shell th,.ds-table-shell td { padding: 12px 14px; border-bottom: 1px solid #cec7b7; vertical-align: top; } .ds-table-shell th { position: sticky; top: 0; background: #e4ddcf; color: #5c4333; font: 400 0.74rem \"Special Elite\", \"Courier New\", monospace; } .ds-table-shell tbody tr:hover { background: rgba(196,168,112,0.14); }"
     },
     {
-      "refersTo": "filter-panel",
+      "refersTo": "card-panel",
       "name": "Filter Panel",
       "html": "<section class=\"ds-filter-panel\"><h2>Filters</h2><div class=\"ds-filter-controls\"><label>Date range</label><label>Activity type</label><label>Distance</label></div></section>",
-      "description": "Wraps activity filters in a warm parchment panel with a typed section heading.",
+      "description": "Wraps activity filters in a warm parchment panel with ruled field-paper texture (field-paper mixin) and a typed section heading.",
       "kind": "card",
-      "css": ".ds-filter-panel { margin-bottom: 28px; padding: clamp(16px,2.5vw,24px); border: 1px solid #c8b898; border-radius: 14px; background: #f0ead8; box-shadow: 0 12px 36px rgba(58,62,50,0.06); } .ds-filter-panel h2 { margin: 0 0 14px; color: #1a1e2e; font: 400 1.15rem \"Special Elite\", \"Courier New\", monospace; } .ds-filter-controls { display: flex; flex-wrap: wrap; gap: 14px 16px; }"
+      "css": ".ds-filter-panel { margin-bottom: 28px; padding: clamp(16px,2.5vw,24px); border: 1px solid #bab39f; border-radius: 14px; background-color: #ede6d8; background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgba(107,83,64,0.15) 25px 26px); box-shadow: 0 12px 36px rgba(58,62,50,0.06); } .ds-filter-panel h2 { margin: 0 0 14px; color: #1a1e2e; font: 400 1.15rem \"Special Elite\", \"Courier New\", monospace; } .ds-filter-controls { display: flex; flex-wrap: wrap; gap: 14px 16px; }"
     },
     {
       "refersTo": "range-slider-thumb",
       "name": "Range Slider",
       "html": "<div class=\"ds-range\"><div class=\"ds-range-header\"><label>Distance</label><span>3.2 km – 18.5 km</span></div><div class=\"ds-range-track\"><div class=\"ds-range-fill\"></div><button aria-label=\"Minimum distance\"></button><button aria-label=\"Maximum distance\"></button></div></div>",
-      "description": "Compact date and numeric filter with an olive rail, cream thumb, and orange focus response.",
+      "description": "Compact date and numeric filter on a header-tint well with an olive rail, cream thumb, and orange focus response.",
       "kind": "input",
-      "css": ".ds-range { display: flex; flex-direction: column; gap: 5px; height: 52px; padding: 0 14px; border: 1px solid #c8b898; border-radius: 8px; background: #ece4d4; } .ds-range-header { display: flex; justify-content: space-between; color: #1a1e2e; font: 500 0.8rem Inter,sans-serif; } .ds-range-header span { color: #6b5340; font-variant-numeric: tabular-nums; } .ds-range-track { position: relative; height: 14px; } .ds-range-track::before,.ds-range-fill { position: absolute; top: 50%; height: 4px; transform: translateY(-50%); border-radius: 2px; } .ds-range-track::before { content: \"\"; left: 0; right: 0; background: #d8ceb4; } .ds-range-fill { left: 15%; width: 55%; background: #4a5536; } .ds-range-track button { position: absolute; top: 50%; width: 13px; height: 13px; border: 2px solid #1a1e2e; border-radius: 50%; background: #faf5eb; transform: translate(-50%,-50%); } .ds-range-track button:focus-visible { outline: 2px solid #d4682a; outline-offset: 2px; }"
+      "css": ".ds-range { display: flex; flex-direction: column; gap: 5px; height: 52px; padding: 0 14px; border: 1px solid #bab39f; border-radius: 8px; background: #e4ddcf; box-shadow: inset 0 1px 2px rgba(58,62,50,0.04); } .ds-range:hover { border-color: #d4682a; background: #faf5eb; } .ds-range:focus-within { border-color: #d4682a; background: #faf5eb; box-shadow: 0 0 0 2px rgba(212,104,42,0.2); } .ds-range-header { display: flex; justify-content: space-between; color: #1a1e2e; font: 500 0.8rem Inter,sans-serif; } .ds-range-header span { color: #5c4333; font: 400 0.76rem Inter,sans-serif; font-variant-numeric: tabular-nums; } .ds-range-track { position: relative; height: 14px; } .ds-range-track::before,.ds-range-fill { position: absolute; top: 50%; height: 4px; transform: translateY(-50%); border-radius: 2px; } .ds-range-track::before { content: \"\"; left: 0; right: 0; background: #cec5b4; } .ds-range-fill { left: 15%; width: 55%; background: #4a5536; } .ds-range-track button { position: absolute; top: 50%; width: 13px; height: 13px; border: 2px solid #1a1e2e; border-radius: 50%; background: #faf5eb; transform: translate(-50%,-50%); } .ds-range-track button:hover { border-color: #d4682a; } .ds-range-track button:active { border-color: #d4682a; background: #d4682a; } .ds-range-track button:focus-visible { outline: 2px solid #d4682a; outline-offset: 2px; }"
+    },
+    {
+      "refersTo": "button-primary",
+      "name": "Multi-Select",
+      "html": "<div class=\"ds-multi\"><button class=\"ds-multi-trigger\" aria-expanded=\"false\"><span>Trail run, Ride</span><span class=\"ds-caret\"></span></button><ul class=\"ds-multi-menu\"><li class=\"ds-multi-option selected\"><span class=\"ds-check\"><span class=\"ds-tick\"></span></span>Trail run</li><li class=\"ds-multi-option\"><span class=\"ds-check\"></span>Ride</li></ul></div>",
+      "description": "Activity-type picker with a header-tint trigger, field-paper menu, and olive checkboxes.",
+      "kind": "input",
+      "css": ".ds-multi { position: relative; } .ds-multi-trigger { display: flex; width: 100%; height: 52px; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; border: 1px solid #bab39f; border-radius: 8px; background: #e4ddcf; color: #1a1e2e; font: 400 0.85rem/1.4 Inter, sans-serif; cursor: pointer; box-shadow: inset 0 1px 2px rgba(58,62,50,0.04); } .ds-multi-trigger:hover, .ds-multi-trigger[aria-expanded=\"true\"] { border-color: #d4682a; background: #faf5eb; } .ds-multi-trigger:focus-visible { outline: 2px solid #d4682a; outline-offset: 2px; } .ds-caret { width: 0; height: 0; border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-top: 5.5px solid #5c4333; } .ds-multi-menu { margin: 5px 0 0; padding: 6px 0; list-style: none; border: 1px solid #bab39f; border-radius: 8px; background-color: #ede6d8; background-image: repeating-linear-gradient(to bottom, transparent 0 25px, rgba(107,83,64,0.15) 25px 26px); box-shadow: 0 12px 32px rgba(58,62,50,0.16), 0 2px 6px rgba(58,62,50,0.08); scrollbar-width: thin; scrollbar-color: #9c845c transparent; } .ds-multi-option { display: flex; align-items: center; gap: 10px; padding: 8px 14px; color: #1a1e2e; font: 400 0.85rem/1.35 Inter, sans-serif; } .ds-multi-option:hover { background: rgba(212,104,42,0.12); } .ds-multi-option.selected { background: rgba(74,85,54,0.1); font-weight: 500; } .ds-check { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; border: 1.5px solid #5c634c; border-radius: 4px; background: #faf5eb; } .ds-multi-option.selected .ds-check { border-color: #4a5536; background: #4a5536; } .ds-tick { width: 4px; height: 8px; border: solid #faf5eb; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-top: -2px; }"
     }
   ],
   "narrative": {
     "northStar": "The Field Operations Desk",
-    "overview": "Exercise Explorer adopts the focused, rugged atmosphere of an analog military field office or dispatch desk. Structural furniture and panels are rendered in earthy shades of olive drab and weathered army brown. Surface cards recall creamy, aged index cards lifted from a dusty metal filing cabinet. Typography juxtaposes an ink-saturated, mechanical typewriter display face (Special Elite) with clean, utilitarian sans-serif for high-density tabular and telemetry records. High-contrast actions and active states strike through in vibrant signal orange.",
+    "overview": "Exercise Explorer adopts the focused, rugged atmosphere of an analog military field office or dispatch desk set against a misted redwood forest. Structural furniture and panels are rendered in earthy shades of olive and rich redwood bark brown. Surface cards recall creamy, aged index cards lifted from a dusty metal filing cabinet, laid over a pale fog matte with a fixed misty-canopy photograph behind the page. Typography juxtaposes an ink-saturated, mechanical typewriter display face (Special Elite) with clean, utilitarian sans-serif for high-density tabular and telemetry records. High-contrast actions and active states strike through in vibrant signal orange.\n\nThe personality balances utilitarian discipline with tactile nostalgia: slightly rounded corners (8–14px) that feel like stamped sheet metal or trimmed card stock, translucent parchment cards (#ede6d8eb) over ruled field paper, ink-blue darks (#1a1e2e), and creamy highlights (#faf5eb).",
     "keyCharacteristics": [
-      "Earthy olive drab (#4a5536) and warm brown (#6b5340) form structural furniture",
+      "Olive (#4a5536) and redwood bark brown (#5c4333) form structural furniture",
       "Signal orange (#d4682a) commands attention on hover, selection, and active states",
-      "Creamy parchment card backgrounds (#f0ead8) invoke index cards from a field cabinet",
-      "Ink-blue-black (#1a1e2e) on light grounds; creamy white (#faf5eb) on dark buttons",
+      "Translucent parchment index cards (#ede6d8eb) carry the ruled field-paper texture",
+      "A pale fog matte (#e4e4e1) grounds a fixed misty-forest backdrop that pans with scroll on desktop",
+      "Ink blue-black (#1a1e2e) on light grounds; creamy white (#faf5eb) on dark buttons",
       "Ink-smudged typewriter monospace (Special Elite) for headings and operational labels"
     ],
     "rules": [
