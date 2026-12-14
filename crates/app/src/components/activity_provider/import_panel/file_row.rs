@@ -3,19 +3,15 @@
 
 use leptos::prelude::*;
 
-use super::icons::{alert_icon, check_icon, file_type_icon};
 use super::FileRow;
+use super::icons::{alert_icon, check_icon, file_type_icon};
 
 #[component]
 pub(super) fn FileRowView(row: FileRow) -> impl IntoView {
     let error = row.error;
     let percent = move || {
-        let (done, total) = row.progress.get();
-        if total == 0 {
-            0
-        } else {
-            done * 100 / total
-        }
+        row.progress
+            .with(|(done, total)| if *total == 0 { 0 } else { done * 100 / total })
     };
     view! {
         <li class="file-row" class:error=move || error.get().is_some() title=move || error.get()>
