@@ -29,6 +29,7 @@ async function createMap(container, options) {
       new maplibregl.NavigationControl({ showCompass: false }),
       "top-right",
     );
+    map.addControl(new maplibregl.FullscreenControl(), "top-right");
     return map;
   } catch {
     throw mapError("map-init");
