@@ -176,6 +176,14 @@ An earthbound military palette in Redwood Forest tones: olive and bark brown pun
 - **Body** (Inter, 400, 1rem, line-height 1.55): Narrative instructions and explanatory text.
 - **Table Data** (Inter, 400, 0.85rem, line-height 1.4): Compact tabular entries.
 
+## Iconography
+
+Interface icons come from [**Iconoir**](https://iconoir.com) (MIT license). Icons are never hand-authored: find the closest Iconoir icon instead of drawing custom SVG paths for UI affordances. Data-driven drawings that are not icons (the map's route lines and track thumbnails) stay bespoke.
+
+**Loading:** The Iconoir CSS package is pulled at runtime from jsDelivr (`https://cdn.jsdelivr.net/npm/iconoir@7.11.0/css/iconoir.css`), linked in `crates/app/index.html` alongside the MapLibre and font stylesheets. The app already requires the network for map tiles, so icons add no new offline constraint.
+
+**Usage:** Iconoir's CSS renders each `iconoir-<name>` class as a `currentColor` mask sized to `1em`, so icons inherit text color and scale with font-size. Tint icons with palette tokens (e.g. the map activity colors on type pills), never fixed grays. The activity-type pill (`TypeIcon` component) maps Run → `iconoir-running`, Walk → `iconoir-walking`, Ride → `iconoir-bicycle`, Swim → `iconoir-swimming`, and unknown types → the neutral `iconoir-activity` pulse.
+
 ## Layout
 
 Vertical stack on a centered page column constrained to `min(1120px, calc(100% - 48px))` under a top clearance of `clamp(52px, 8vw, 104px)`. Panels follow an orderly field-log rhythm: 28px separations, 14–16px interior control gaps, 22px toolbar padding.
@@ -242,11 +250,13 @@ Subtle ambient shadowing with warm olive-ground undertones (`rgba(58, 62, 50, ..
 - **Do** ensure headings use `Special Elite` for that analog field typewriter presence.
 - **Do** keep text on light parchment colored in deep blue-black (#1a1e2e).
 - **Do** style browser chrome (selection highlight, scrollbar, focus ring) to match the earth-and-orange palette.
+- **Do** pull interface icons from the Iconoir library and tint them with palette tokens via `currentColor`.
 
 ### Don't:
 
 - **Don't** use pure stark white (#ffffff) or pure black (#000000) anywhere in the interface.
 - **Don't** add decorative kickers/eyebrows above section headings.
 - **Don't** use Signal Orange as a static resting background.
+- **Don't** hand-author SVG paths for interface icons; use an Iconoir icon instead.
 
 ---

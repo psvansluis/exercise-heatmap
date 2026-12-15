@@ -2,14 +2,16 @@
 //! `<tr>` component rendered by the keyed `<For>` loop in `mod.rs`.
 
 use crate::{
-    format::{OptionDisplayExt, format_distance, format_duration},
+    format::{OptionDisplayExt, format_distance, format_duration, format_timestamp},
     utils::event_element,
 };
+use chrono::Local;
 use exercise_domain::{ActivityEntry, ActivityId, ActivityType, Coordinate, Track};
 use indexmap::IndexSet;
 use leptos::prelude::*;
 use web_sys::{Event, HtmlInputElement};
 
+use super::activity_type_badge::ActivityTypeBadge;
 use super::thumbnail::TrackThumbnail;
 
 /// Presentation data for one row, pre-formatted from the domain entry.
@@ -19,10 +21,10 @@ use super::thumbnail::TrackThumbnail;
 pub(super) struct ActivityTableRow {
     name: String,
     timestamp: String,
-    activity_type: String,
+    activity_type: ActivityType,
     distance: String,
-    elapsed_duration: String,
-    timer_duration: String,
+    timer: String,
+    elapsed: Option<String>,
     can_include_on_map: bool,
 }
 
@@ -30,22 +32,32 @@ impl ActivityTableRow {
     /// Presentation row for an entry, with all domain values pre-formatted.
     pub(super) fn new(entry: &ActivityEntry) -> Self {
         let can_include = entry.can_include_on_map();
+        let elapsed = entry.activity.elapsed_duration_seconds;
+        let timer = entry.activity.timer_duration_seconds;
+        // The moving (timer) time is the primary measure; elapsed follows in
+        // brackets. Either value alone still reads on its own.
+        let (timer, elapsed) = match (elapsed, timer) {
+            (Some(e), Some(t)) => (
+                format_duration(t),
+                Some(format!("({})", format_duration(e))),
+            ),
+            (None, Some(t)) => (format_duration(t), None),
+            (Some(e), None) => (String::new(), Some(format!("({})", format_duration(e)))),
+            (None, None) => (crate::format::EMPTY_DASH.to_string(), None),
+        };
         Self {
             name: entry.activity.name.as_deref().or_dash(),
-            timestamp: entry.activity.started_at.format_or_dash(|t| t.to_rfc3339()),
-            activity_type: display_activity_type(&entry.activity.activity_type),
+            timestamp: entry
+                .activity
+                .started_at
+                .format_or_dash(|t| format_timestamp(t.with_timezone(&Local))),
+            activity_type: entry.activity.activity_type.clone(),
             distance: entry
                 .activity
                 .distance_meters
                 .format_or_dash(format_distance),
-            elapsed_duration: entry
-                .activity
-                .elapsed_duration_seconds
-                .format_or_dash(format_duration),
-            timer_duration: entry
-                .activity
-                .timer_duration_seconds
-                .format_or_dash(format_duration),
+            timer,
+            elapsed,
             can_include_on_map: can_include,
         }
     }
@@ -104,12 +116,18 @@ pub(super) fn ActivityRow(
     let cells = move || {
         row.get().map(|r| {
             view! {
-                <td>{r.name}</td>
+                <td class="activity-name-cell">
+                    <span class="activity-name">{r.name}</span>
+                    <ActivityTypeBadge activity_type=r.activity_type.clone() />
+                </td>
                 <td>{r.timestamp}</td>
-                <td>{r.activity_type}</td>
                 <td>{r.distance}</td>
-                <td>{r.elapsed_duration}</td>
-                <td>{r.timer_duration}</td>
+                <td class="activity-duration-cell">
+                    {r.timer}
+                    {r.elapsed.map(|elapsed| {
+                        view! { <span class="activity-elapsed">{elapsed}</span> }
+                    })}
+                </td>
             }
         })
     };
@@ -151,14 +169,4 @@ pub(super) fn ActivityRow(
 /// an input element.
 fn event_checked(event: &Event) -> Option<bool> {
     event_element::<HtmlInputElement>(event).map(|input| input.checked())
-}
-
-fn display_activity_type(activity_type: &ActivityType) -> String {
-    match activity_type {
-        ActivityType::Run => "Run".into(),
-        ActivityType::Walk => "Walk".into(),
-        ActivityType::Ride => "Ride".into(),
-        ActivityType::Swim => "Swim".into(),
-        ActivityType::Other(raw) => raw.clone(),
-    }
 }

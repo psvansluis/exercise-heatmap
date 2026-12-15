@@ -1,6 +1,6 @@
 //! Formatting helpers and display extension traits for UI presentation.
 
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate, TimeZone};
 
 /// Standard em dash used across the application to represent absent or empty data.
 pub const EMPTY_DASH: &str = "—";
@@ -61,6 +61,16 @@ pub fn format_date(date: NaiveDate) -> String {
     date.format("%d %b %Y").to_string()
 }
 
+/// Human-readable label for an activity timestamp, e.g. "3 Mar 2025, 14:32",
+/// shown in the datetime's own timezone (`Local` at the call site).
+pub fn format_timestamp<Tz>(t: DateTime<Tz>) -> String
+where
+    Tz: TimeZone,
+    Tz::Offset: std::fmt::Display,
+{
+    t.format("%-d %b %Y, %H:%M").to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,5 +113,12 @@ mod tests {
     fn formats_durations_correctly() {
         assert_eq!(format_duration(65.0), "1:05");
         assert_eq!(format_duration(3665.0), "1:01:05");
+    }
+
+    #[test]
+    fn formats_timestamps_as_human_labels() {
+        use chrono::{TimeZone, Utc};
+        let t = Utc.with_ymd_and_hms(2025, 3, 3, 14, 32, 0).unwrap();
+        assert_eq!(format_timestamp(t), "3 Mar 2025, 14:32");
     }
 }

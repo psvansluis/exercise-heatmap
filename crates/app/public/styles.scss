@@ -700,21 +700,27 @@ body {
   line-height: 1.5;
 }
 
+// The activity table reads as a stack of index cards: each row carries the
+// ruled field-paper texture on a quiet tray, and the typed header stays
+// pinned above the cards.
 .activity-table-scroll {
   max-height: min(64vh, 720px);
   margin: 0 0 28px;
   overflow: auto;
   border: 1px solid var(--divider);
   border-radius: 10px;
-  @include field-paper;
+  background: var(--header-tint);
   box-shadow: 0 4px 16px rgba(58, 62, 50, 0.05);
 }
 
 .activity-table {
   width: 100%;
-  min-width: 900px;
+  min-width: 760px;
+  // Vertical gap between rows so each one reads as its own card; pulled up
+  // to cancel the gap that would otherwise open above the sticky header.
   border-collapse: separate;
-  border-spacing: 0;
+  border-spacing: 0 7px;
+  margin-top: -7px;
   color: var(--ink);
   font-size: 0.85rem;
   text-align: left;
@@ -724,8 +730,7 @@ body {
 .activity-table th,
 .activity-table td {
   padding: 12px 14px;
-  border-bottom: 1px solid var(--divider-light);
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .activity-select-col,
@@ -734,7 +739,6 @@ body {
   min-width: 48px;
   padding: 12px 8px;
   text-align: center;
-  vertical-align: middle;
 }
 
 .activity-map-checkbox {
@@ -756,6 +760,9 @@ body {
   top: 0;
   z-index: 1;
   background: var(--header-tint);
+  // Extends the header ground across the row gap so cards slide underneath
+  // it without showing through.
+  box-shadow: 0 7px 0 0 var(--header-tint);
   color: var(--brown);
   font-family: "Special Elite", "Courier New", monospace;
   font-size: 0.74rem;
@@ -793,26 +800,40 @@ body {
   }
 }
 
+// Each cell tiles the field-paper ruling; cells in a row share the same top
+// edge, so the horizontal ruling lines line up across the card.
+.activity-table tbody td {
+  @include field-paper;
+  border-top: 1px solid var(--divider-light);
+  border-bottom: 1px solid var(--divider-light);
+}
+
+.activity-table tbody td:first-child {
+  border-left: 1px solid var(--divider-light);
+  border-radius: 10px 0 0 10px;
+}
+
+.activity-table tbody td:last-child {
+  border-right: 1px solid var(--divider-light);
+  border-radius: 0 10px 10px 0;
+}
+
 .activity-table tbody tr {
-  background: transparent;
   transition:
     opacity 0.15s ease,
     background-color 0.15s ease,
     color 0.15s ease;
 
-  &:last-child td {
-    border-bottom: 0;
-  }
-
-  &:hover {
-    background: rgba(196, 168, 112, 0.14);
+  &:hover td {
+    background-color: #e7dcc3;
+    border-color: var(--divider);
   }
 
   &.filter-dimmed {
     opacity: 0.35;
-    background: rgba(237, 230, 216, 0.6);
 
     td {
+      background-color: rgba(237, 230, 216, 0.6);
       color: var(--olive-muted);
     }
 
@@ -822,13 +843,93 @@ body {
 
     &:hover {
       opacity: 0.6;
-      background: rgba(237, 230, 216, 0.8);
+
+      td {
+        background-color: rgba(237, 230, 216, 0.8);
+      }
     }
   }
 }
 
+// The Activity column carries both the name and its color-coded type badge,
+// stacked so long names keep the card readable.
+.activity-name-cell {
+  min-width: 180px;
+}
+
+.activity-name {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.activity-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--type-color, var(--olive-muted)) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--type-color, var(--olive-muted)) 10%, transparent);
+  color: var(--brown-deep);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+// Iconoir icons are 1em currentColor masks on a ::before; sizing and tinting
+// happen here so pills control their mark directly.
+.activity-type-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  flex: none;
+  color: var(--type-color, var(--olive-muted));
+}
+
+// Timestamps, distances, and durations line up in the card column grid.
+.activity-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-elapsed {
+  margin-left: 4px;
+  color: var(--olive-muted);
+}
+
 .activity-track-cell {
   min-width: 64px;
+
+  button {
+    display: block;
+    padding: 5px;
+    border: 1px solid var(--divider);
+    border-radius: 8px;
+    background: rgba(250, 245, 235, 0.65);
+    cursor: pointer;
+    transition:
+      border-color 0.15s ease,
+      background-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--signal-orange);
+      background: rgba(212, 104, 42, 0.08);
+
+      .track-thumb path {
+        stroke: var(--signal-deep);
+      }
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--olive);
+      outline-offset: 2px;
+    }
+  }
 
   .track-thumb {
     display: block;
@@ -850,6 +951,7 @@ body {
     opacity: 0.45;
   }
 }
+
 .activity-count {
   margin: 11px 2px 0;
   color: var(--olive-muted);

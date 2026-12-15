@@ -197,27 +197,27 @@ mod tests {
         let mut current: Option<SortState> = None;
 
         // A first click on a column sorts ascending.
-        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        current = next_sort_state(current, "Time", compare_timer_duration);
         assert_eq!(
             current.map(|s| (s.key, s.direction)),
-            Some(("Timer time", SortDirection::Ascending))
+            Some(("Time", SortDirection::Ascending))
         );
 
         // The next click toggles to descending, and the third returns to
         // insertion order.
-        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        current = next_sort_state(current, "Time", compare_timer_duration);
         assert_eq!(
             current.map(|s| (s.key, s.direction)),
-            Some(("Timer time", SortDirection::Descending))
+            Some(("Time", SortDirection::Descending))
         );
 
-        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        current = next_sort_state(current, "Time", compare_timer_duration);
         assert!(current.is_none());
 
         // A click on a different column starts ascending even if the active
         // sort was descending.
-        current = next_sort_state(None, "Timer time", compare_timer_duration);
-        current = next_sort_state(current, "Timer time", compare_timer_duration);
+        current = next_sort_state(None, "Time", compare_timer_duration);
+        current = next_sort_state(current, "Time", compare_timer_duration);
         current = next_sort_state(current, "Timestamp", compare_timestamp);
         assert_eq!(
             current.map(|s| (s.key, s.direction)),

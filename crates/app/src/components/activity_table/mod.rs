@@ -1,6 +1,7 @@
 //! The imported-activities table: sortable headers, keyed row rendering, and
 //! the sort state owned by the root component.
 
+mod activity_type_badge;
 mod row;
 mod sort;
 mod sortable_header;
@@ -49,12 +50,10 @@ pub fn ActivityTable(
                 <thead>
                     <tr>
                         <th scope="col" class="activity-select-col">"Map"</th>
-                        <th scope="col">"Activity name"</th>
+                        <th scope="col">"Activity"</th>
                         <SortableHeader label="Timestamp" compare=compare_timestamp sort=move || sort.get() on_click=on_sort />
-                        <th scope="col">"Activity type"</th>
                         <SortableHeader label="Distance" compare=compare_distance sort=move || sort.get() on_click=on_sort />
-                        <th scope="col">"Elapsed time"</th>
-                        <SortableHeader label="Timer time" compare=compare_timer_duration sort=move || sort.get() on_click=on_sort />
+                        <SortableHeader label="Time" compare=compare_timer_duration sort=move || sort.get() on_click=on_sort />
                         <th scope="col">"Track"</th>
                     </tr>
                 </thead>

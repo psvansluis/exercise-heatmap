@@ -3,17 +3,11 @@
 //! renders it for one activity entry. The geometry is DOM-free and
 //! unit-testable on its own.
 
-use std::sync::LazyLock;
-
-use crate::colors::ActivityColors;
+use crate::colors::type_color_hex;
 use exercise_domain::{ActivityEntry, Track};
 use leptos::prelude::*;
 use svg::node::Value;
 use svg::node::element::path::Data;
-
-/// The map layer's per-type track palette, reused for thumbnail strokes so the
-/// table and the map colour activities identically.
-static TRACK_COLORS: LazyLock<ActivityColors> = LazyLock::new(ActivityColors::default_palette);
 
 /// The view box thumbnails are drawn in; row rendering and CSS size match it.
 pub(super) const VIEWBOX: &str = "0 0 48 32";
@@ -40,7 +34,7 @@ const COORD_DECIMALS: f64 = 100.0;
 pub(super) fn TrackThumbnail(entry: ActivityEntry) -> impl IntoView {
     match entry.track.as_ref().and_then(track_thumbnail_path) {
         Some(path) => {
-            let stroke = TRACK_COLORS.hex_for(&entry.activity.activity_type);
+            let stroke = type_color_hex(&entry.activity.activity_type);
             view! {
                 <svg class="track-thumb" viewBox=VIEWBOX role="img" aria-label="Route preview">
                     <path d=path stroke=stroke />

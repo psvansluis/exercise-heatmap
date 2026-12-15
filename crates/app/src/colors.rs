@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, HashMap};
+use std::sync::LazyLock;
 
 use color::{AlphaColor, Srgb};
 use exercise_domain::ActivityType;
@@ -67,6 +68,17 @@ impl Default for ActivityColors {
     fn default() -> Self {
         Self::default_palette()
     }
+}
+
+/// The map layer's per-type track palette, shared by every surface that
+/// colours activities (map layer, track thumbnails, type badges) so they
+/// never drift apart.
+static TRACK_COLORS: LazyLock<ActivityColors> = LazyLock::new(ActivityColors::default_palette);
+
+/// The palette colour for `activity_type` as `#rrggbb`. Use this whenever a
+/// surface needs to colour activities identically to the map.
+pub fn type_color_hex(activity_type: &ActivityType) -> String {
+    TRACK_COLORS.hex_for(activity_type)
 }
 
 impl Serialize for ActivityColors {
