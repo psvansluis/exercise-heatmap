@@ -360,9 +360,8 @@ body {
   border-radius: 8px;
   color: var(--olive);
 
-  svg {
-    width: 20px;
-    height: 20px;
+  .import-glyph {
+    font-size: 20px;
   }
 
   > span {
@@ -398,9 +397,8 @@ body {
     background: var(--header-tint);
     color: var(--olive);
 
-    svg {
-      width: 15px;
-      height: 15px;
+    .import-glyph {
+      font-size: 15px;
     }
   }
 
@@ -451,13 +449,12 @@ body {
     font-size: 0.78rem;
     font-variant-numeric: tabular-nums;
 
-    svg {
-      width: 16px;
-      height: 16px;
+    .import-glyph {
+      font-size: 16px;
       color: var(--olive);
     }
 
-    &.error svg {
+    &.error .import-glyph {
       color: var(--signal-deep);
     }
   }
@@ -516,9 +513,8 @@ body {
   cursor: pointer;
   transition: background 0.15s ease;
 
-  svg {
-    width: 15px;
-    height: 15px;
+  .import-glyph {
+    font-size: 15px;
   }
 
   &:hover:not(:has(input:disabled)) {
@@ -561,9 +557,8 @@ body {
     color 0.15s ease,
     background 0.15s ease;
 
-  svg {
-    width: 15px;
-    height: 15px;
+  .import-glyph {
+    font-size: 15px;
   }
 
   &:hover:not(:disabled) {

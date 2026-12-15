@@ -182,7 +182,7 @@ Interface icons come from [**Iconoir**](https://iconoir.com) (MIT license). Icon
 
 **Loading:** The Iconoir CSS package is pulled at runtime from jsDelivr (`https://cdn.jsdelivr.net/npm/iconoir@7.11.0/css/iconoir.css`), linked in `crates/app/index.html` alongside the MapLibre and font stylesheets. The app already requires the network for map tiles, so icons add no new offline constraint.
 
-**Usage:** Iconoir's CSS renders each `iconoir-<name>` class as a `currentColor` mask sized to `1em`, so icons inherit text color and scale with font-size. Tint icons with palette tokens (e.g. the map activity colors on type pills), never fixed grays. The activity-type pill (`TypeIcon` component) maps Run → `iconoir-running`, Walk → `iconoir-walking`, Ride → `iconoir-bicycle`, Swim → `iconoir-swimming`, and unknown types → the neutral `iconoir-activity` pulse.
+**Usage:** Iconoir's CSS renders each `iconoir-<name>` class as a `currentColor` mask sized to `1em`, so icons inherit text color and scale with font-size. Tint icons with palette tokens (e.g. the map activity colors on type pills), never fixed grays. The activity-type pill (`ActivityTypeBadge` component) maps Run → `iconoir-running`, Walk → `iconoir-walking`, Ride → `iconoir-bicycle`, Swim → `iconoir-swimming`, and unknown types → the neutral `iconoir-activity` pulse. The import panel's shared `.import-glyph` class maps format and action icons the same way (GPX → `iconoir-path-arrow`, FIT → `iconoir-wristwatch`, ZIP → `iconoir-archive`, plus `iconoir-import`, `iconoir-trash`, `iconoir-check`, and `iconoir-warning-triangle`).
 
 ## Layout
 
