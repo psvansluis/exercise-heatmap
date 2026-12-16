@@ -158,7 +158,7 @@ pub fn MapLibreMap(
     Effect::new({
         let handle = handle;
         let activity_colors = heatmap_colors;
-        let mut rendered_cells = IndexMap::<String, heatmap::HeatmapCell>::new();
+        let mut rendered_cells = IndexMap::<heatmap::CellIndex, heatmap::HeatmapCell>::new();
         move |_| {
             handle.with_ready_map(status, |map| {
                 let enabled = heatmap_enabled.get();
@@ -178,7 +178,10 @@ pub fn MapLibreMap(
                         map.update_heatmap(&diff);
                     }
                 } else if !rendered_cells.is_empty() {
-                    let ids = rendered_cells.keys().cloned().collect::<Vec<_>>();
+                    let ids = rendered_cells
+                        .keys()
+                        .map(|index| index.id())
+                        .collect::<Vec<_>>();
                     rendered_cells.clear();
                     map.update_heatmap(&heatmap::HeatmapDiff {
                         remove: ids,

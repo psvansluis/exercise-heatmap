@@ -279,7 +279,9 @@ impl Coordinate {
 
     /// The signed longitude difference `other - self` in degrees, taking the
     /// shorter direction around the globe: a `+359` gap is reported as `-1`.
-    fn longitude_delta(&self, other: &Self) -> f64 {
+    /// Lets callers work across the antimeridian, e.g. by unwrapping a
+    /// segment whose endpoints straddle ±180.
+    pub fn longitude_delta(&self, other: &Self) -> f64 {
         let delta = (other.longitude - self.longitude).rem_euclid(360.0);
         if delta > 180.0 {
             delta - 360.0
@@ -289,8 +291,37 @@ impl Coordinate {
     }
 
     /// Normalizes a longitude to `[-180, 180)`: `180` wraps to `-180`.
-    fn wrap_longitude(longitude: f64) -> f64 {
+    pub fn wrap_longitude(longitude: f64) -> f64 {
         (longitude + 180.0).rem_euclid(360.0) - 180.0
+    }
+
+    /// Metres radius of the spherical earth used by [`Self::distance_meters`].
+    const EARTH_RADIUS_M: f64 = 6_371_000.0;
+
+    /// Great-circle distance to `other` in metres, on a spherical earth
+    /// (haversine formula). Accurate to about 0.5%, ample for activity and
+    /// coverage lengths. The longitude difference takes the shorter arc, so
+    /// pairs that straddle the antimeridian measure the short way.
+    pub fn distance_meters(&self, other: &Self) -> f64 {
+        let lat0 = self.latitude.to_radians();
+        let lat1 = other.latitude.to_radians();
+        let half_dlat = (lat1 - lat0) / 2.0;
+        let half_dlon = self.longitude_delta(other).to_radians() / 2.0;
+        let h = half_dlat.sin().powi(2) + lat0.cos() * lat1.cos() * half_dlon.sin().powi(2);
+        2.0 * Self::EARTH_RADIUS_M * h.sqrt().asin()
+    }
+
+    /// The point `fraction` of the way from `self` to `other`, by
+    /// component-wise linear interpolation in degrees: `0.0` is `self`,
+    /// `1.0` is `other`, `0.5` is the midpoint. Does not wrap or normalize:
+    /// callers walking across the antimeridian pass an endpoint whose
+    /// longitude was already unwrapped (see [`Self::longitude_delta`]), so
+    /// the result may lie outside the valid geographic ranges.
+    pub fn linear_interpolation(&self, to: &Self, fraction: f64) -> Self {
+        Self::new(
+            self.longitude + (to.longitude - self.longitude) * fraction,
+            self.latitude + (to.latitude - self.latitude) * fraction,
+        )
     }
 }
 
@@ -311,6 +342,51 @@ impl TrackPoint {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn coordinate(longitude: f64, latitude: f64) -> Coordinate {
+        Coordinate::new(longitude, latitude)
+    }
+
+    #[test]
+    fn distance_meters_known_values() {
+        let start = coordinate(0.0, 0.0);
+        assert_eq!(start.distance_meters(&start), 0.0);
+        // One degree of longitude at the equator: 2π·R / 360 ≈ 111.19 km.
+        let one_degree_east = coordinate(1.0, 0.0);
+        let meters = start.distance_meters(&one_degree_east);
+        assert!((meters - 111_194.9).abs() < 1.0, "{meters}");
+        // Antimeridian pair, measured the short way: two degrees apart.
+        let east = coordinate(179.0, 0.0);
+        let west = coordinate(-179.0, 0.0);
+        let across = east.distance_meters(&west);
+        assert!((across - 2.0 * 111_194.9).abs() < 2.0, "{across}");
+        // Meridional distance shrinks with latitude for a fixed longitude span.
+        let north = coordinate(0.0, 60.0);
+        let shortened = coordinate(1.0, 60.0);
+        assert!(north.distance_meters(&shortened) < meters / 2.0);
+    }
+
+    #[test]
+    fn linear_interpolation_endpoints_and_midpoint() {
+        let start = coordinate(4.0, 52.0);
+        let end = coordinate(4.002, 52.002);
+        assert_eq!(start.linear_interpolation(&end, 0.0), start);
+        assert_eq!(start.linear_interpolation(&end, 1.0), end);
+        let mid = start.linear_interpolation(&end, 0.5);
+        assert!((mid.longitude - 4.001).abs() < 1e-12);
+        assert!((mid.latitude - 52.001).abs() < 1e-12);
+    }
+
+    #[test]
+    fn linear_interpolation_does_not_wrap() {
+        // An endpoint unwrapped across the antimeridian stays unwrapped, so
+        // grid walks can work in a monotonic longitude frame.
+        let start = coordinate(179.99, 10.0);
+        let unwrapped_end = coordinate(180.01, 10.0);
+        let quarter = start.linear_interpolation(&unwrapped_end, 0.25);
+        assert!((quarter.longitude - 179.995).abs() < 1e-12);
+        assert!((quarter.latitude - 10.0).abs() < 1e-12);
+    }
 
     fn sample_activity(elapsed: Option<f64>, timer: Option<f64>) -> Activity {
         Activity {
