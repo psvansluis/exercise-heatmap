@@ -5,6 +5,7 @@ use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
 use super::geojson::TrackDiff;
+use super::heatmap::HeatmapDiff;
 use super::options::MapOptions;
 use crate::colors::ActivityColors;
 
@@ -83,6 +84,39 @@ impl Map {
                 .serialize(&Serializer::new().serialize_maps_as_objects(true))
         {
             let _ = update_tracks.call3(&api, &self.0, &js_data, &js_colors);
+        }
+    }
+
+    /// Sends a heatmap-cell change to the JS adapter, which applies it
+    /// incrementally or creates the source and layer on first use.
+    pub(crate) fn update_heatmap(&self, diff: &HeatmapDiff) {
+        if let Ok(api) = maplibre_api()
+            && let Ok(update_heatmap) = api_function(&api, "updateHeatmap")
+            && let Ok(js_data) = serde_wasm_bindgen::to_value(diff)
+        {
+            let _ = update_heatmap.call2(&api, &self.0, &js_data);
+        }
+    }
+
+    /// Enables or disables the heatmap mode: cell visibility plus the
+    /// low-zoom fade of the track lines. The JS side also remembers the mode
+    /// so track layers created later carry the right opacity.
+    pub(crate) fn set_heatmap_mode(&self, enabled: bool) {
+        if let Ok(api) = maplibre_api()
+            && let Ok(set_heatmap_mode) = api_function(&api, "setHeatmapMode")
+        {
+            let _ = set_heatmap_mode.call2(&api, &self.0, &JsValue::from_bool(enabled));
+        }
+    }
+
+    /// Registers a zoom callback with the JS adapter; the bridge's only
+    /// JS→Rust channel. `callback` must be kept alive by the caller for as
+    /// long as the map lives.
+    pub(crate) fn on_move_end(&self, callback: &Closure<dyn FnMut(f64)>) {
+        if let Ok(api) = maplibre_api()
+            && let Ok(on_viewport_change) = api_function(&api, "onViewportChange")
+        {
+            let _ = on_viewport_change.call2(&api, &self.0, callback.as_ref());
         }
     }
 

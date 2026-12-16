@@ -188,7 +188,48 @@ The public `tile.openstreetmap.org` service is not an unrestricted production ti
 
 Map tile requests disclose approximate viewport geography and ordinary network metadata such as IP address to the selected provider. Activity coordinates should be passed only to local map rendering code, never encoded in tile, style, geocoding, or telemetry requests. Review the chosen provider’s terms, attribution requirements, retention practices, and privacy policy before release.
 
-## 8. Street-network acquisition and coverage methodology
+## 8. Activity-type heatmap overlay
+
+**Recommendation:** render activity density as an aggregated grid of square cells whose colour is the continuous mix of the two most frequent activity types in the cell and whose opacity is driven by the total activity length in the cell. Do not build this feature on MapLibre's built-in heatmap layer. The user selected the continuous colour-mix variant over a discrete blend scale.
+
+### Why not the built-in heatmap layer
+
+MapLibre's `heatmap-color` is a function of density only; it cannot read feature properties, so a single heatmap layer cannot encode colour by activity-type composition. The known workaround — one heatmap layer per activity type, each with a low-alpha ramp in its palette colour — mixes colours through alpha compositing, which:
+
+- conflates intensity with hue (a faint rides blob over a faint runs blob reads as "moderate mixed", not as a legible ratio);
+- yields the weighted average of all types rather than the top-two ratio;
+- produces blends that are hard to predict and to keep consistent with the shared `ActivityColors` palette;
+- defeats hit-testing, so a cell cannot answer "what is here?".
+
+It also conflicts with the product principle that statistics explain their source and invent no precision: an organically smoothed heatmap interpolates values that were never measured. Cells state what is actually in them, and PLAN.md already requires street coverage to rest on a measurable model rather than "a visual heatmap alone" — the heatmap must stay presentational, never a coverage claim.
+
+### Computation (Rust)
+
+- A new aggregation module in the app crate (e.g. `src/heatmap.rs`) takes the filtered `ActivityEntry`s with tracks and accumulates, per cell: per-type length totals, total length, and the top-two types with their ratio.
+- Length is computed per track segment with haversine distance. Segments are **clipped to cell boundaries** (grid-walk the segment and split its length at crossings), not attributed by midpoint: cycling segments between GPS points can span kilometre-scale distances, and midpoint attribution visibly misplaces them. Cells are keyed by an integer grid id derived from `[lon, lat]`.
+- The heatmap is one derived pipeline — `derive((filtered entries, zoom tier) -> cells -> cell_diff)` — so filter changes, imports, and zoom-tier changes all flow through a single recomputation path with no manual invalidation, matching the track-diff discipline. Top-two ties break deterministically by palette label order so a cell's colour is stable across recomputes; `Other` types participate through the palette's default colour, exactly as `ActivityColors` already falls back.
+- Cell size is defined in screen pixels (calibrated default: 20 px, tunable 8–64) and quantized into zoom tiers: rebinning runs only when the ideal cell size crosses a tier boundary, debounced after MapLibre's `moveend`. Between tiers, on-screen cell size drifts slightly; this is imperceptible and keeps rebinning rare. This introduces the bridge's first JS→Rust path: a single adapter function `onViewportChange(map, callback)` reporting the zoom level into a Leptos signal. Keep it to one number — geometry still flows Rust→JS only. At the target scale of hundreds of activities, recomputing bins from the filtered tracks on a tier change is cheap. Handle the antimeridian in the grid-id derivation.
+- Follow the existing `track_diff` pattern: a `cell_diff` producing add/update/remove operations keyed by cell id, so the JS bridge stays incremental and dumb. Handle the antimeridian in the grid-id derivation.
+
+### Rendering
+
+- One GeoJSON polygon source plus one fill layer, inserted below the track lines. Cell polygons carry properties: the two top type labels with the mix ratio, total length, and the precomputed fill colour.
+- Colour is interpolated in Rust between the top two types' palette colours at the length ratio, in **Oklab** via the `color` crate already in the workspace. sRGB midpoints between near-complementary palette hues (walk teal `#0d9489`, run orange `#e0523c`) go muddy; Oklab midpoints stay vivid and read as intentional blends. Single-type cells use the solid palette colour.
+- Opacity is anchored to cell geometry, not to any dataset-derived maximum. Define a saturation length `L_sat` as a small multiple (calibrated default: 6×, tunable 2–12) of the cell **diagonal**, not its area: tracks are 1-D curves over a 2-D cell, so saturation means the accumulated corridor they sweep fills the cell (`L_sat × w ≈ d²`), and the effective corridor width `w` is perceptual, scaling with map scale (`w ∝ d`) — the two cancel, giving `L_sat ∝ d`. This keeps a neighbourhood equally saturated at every zoom; anchoring to area would make dense regions dim as the user zooms in, and an absolute metre-based `L_sat` would flip the map between empty and saturated across zoom levels. A cell accumulates toward `L_sat` and renders at a capped maximum opacity (~0.85, so the basemap stays readable) as `max_opacity × min(1, sqrt(totalLength / L_sat))`. This is expressed as a `fill-opacity` interpolation with exponent base 0.5 over the `totalLength` property, keeping the JS bridge free of heat maths, consistent with the existing adapter philosophy. A viewport-relative or whole-dataset maximum is rejected explicitly: the former makes the same cell change opacity while panning, the latter lets one outlier activity rescale the entire map. Opacity must mean "how much track length is in this cell" absolutely, not relative to a moving reference. While defaults are being calibrated against real data, the toolbar exposes two tuning controls next to the heatmap toggle — target cell size in screen pixels and the saturation multiple — that re-derive the grid live; they are a debugging/calibration surface and should be removed or gated behind a debug flag before public release. If real data shows dense cores saturating while the rest is too faint, try a log curve before widening the tuning ranges.
+- Hit-testing via `queryRenderedFeatures` powers a cell tooltip in the form "Run 62% / Ride 38% · 14.2 km", reusing the palette and type labels. Tooltip only in the first implementation; click-to-filter is a later candidate (listing a cell's activities would require per-cell activity IDs in the payload).
+- The heatmap is an **explicit toggle** in the UI. When enabled, cells render below the track lines, and track lines fade out below a zoom threshold (start around z12) where they are illegible mush; above the threshold, crisp tracks show over the mostly saturated cells. When disabled, map behaviour is exactly today's.
+- A legend shows the palette endpoints per activity type and states that intermediate colours are blends; it does not enumerate every blend step.
+
+### Acceptance checkpoint
+
+The feature is done when: the toggle turns the cells on and off (off restores exactly today's map); with the heatmap on, track lines fade below the zoom threshold and cells appear with colour and opacity matching the rules above; a cell with a single type shows that type's solid colour at full computed opacity; hovering a cell shows its exact composition; filtering activities updates the cells through the same diff path as tracks; and the legend explains the encoding.
+
+### Later candidates
+
+- An optional "soft" rendering mode: cell centres emitted as points into per-type heatmap layers as an impressionistic overlay. The ratio-accuracy limits above return, so it ships only as a deliberate toggle, never the default.
+- Click-to-filter: clicking a cell filters the activity table to the activities that contributed to it (requires per-cell activity IDs in the payload).
+
+## 9. Street-network acquisition and coverage methodology
 
 ### Acquisition recommendation
 
@@ -207,7 +248,7 @@ Overpass is shared infrastructure, not a guaranteed high-volume application API.
 
 Street coverage can vary with OSM completeness and tagging. A regional score must state its denominator, network filters, date/version, and matching tolerance. “Unexplored” means not matched by imported tracks in the selected dataset, not necessarily never walked.
 
-## 9. Feature roadmap and acceptance checkpoints
+## 10. Feature roadmap and acceptance checkpoints
 
 Implement in this order, preserving usable increments.
 
@@ -221,6 +262,10 @@ Set up the Cargo workspace, Leptos client-side rendering (CSR), WASM build, MapL
 
 Implement Strava ZIP selection/inspection, metadata and GPX/FIT parsing, normalization, deduplication, IndexedDB persistence, backup export/restore, filters, activity selection, and map routes. **Checkpoint:** hundreds of sample-like activities import without duplicate re-import; refresh retains them; all stored tracks render on the map; export can restore data.
 
+### Phase 1.5 — Activity-type heatmap overlay (recommended insertion)
+
+Implement the cell-aggregated activity-type heatmap of section 8 on top of the Phase 1 map and filter flows, before street coverage begins. **Checkpoint:** as stated in section 8 — correct colour/opacity encoding, exact cell tooltips, filter-driven updates, and a legend that explains the encoding.
+
 ### Phase 2 — Street coverage
 
 Prove street-data acquisition and caching; implement network filters, segment matching, coverage estimate, and map overlay. **Checkpoint:** test regions include known parallel streets, GPS jitter, crossings, and incomplete OSM data; the UI communicates estimate assumptions.
@@ -233,7 +278,7 @@ Identify candidate uncovered streets/areas and add sorting/filtering or route su
 
 Temporal summaries, richer route analysis, GPX/TCX imports, Garmin Personal API, offline basemap support, account/multi-user features, and route generation. Garmin is explicitly deferred until after the Strava ZIP MVP.
 
-## 10. Performance and reliability
+## 11. Performance and reliability
 
 - Keep initial download small; lazy-load map/style and expensive parsing code where practical.
 - Parse/import in a worker when practical, stream entries where the ZIP library permits, and report progress, warnings, and cancellation.
@@ -244,7 +289,7 @@ Temporal summaries, richer route analysis, GPX/TCX imports, Garmin Personal API,
 - Measure startup time, import throughput, peak memory, and frame responsiveness with synthetic large archives as well as the actual scale target of hundreds.
 - Treat browser storage as quota-limited and user-clearable. Surface quota/write errors and offer an export reminder after successful imports.
 
-## 11. Testing strategy
+## 12. Testing strategy
 
 Test the domain and algorithms natively where possible, then test browser-specific integrations in a real browser.
 
@@ -256,7 +301,7 @@ Test the domain and algorithms natively where possible, then test browser-specif
 - Privacy regression: inspect network requests and assert activity coordinates are absent from requests except the local renderer boundary; verify no analytics or error reporting captures personal records.
 - Use synthetic/anonymized data in CI. Never publish the supplied real export as a fixture.
 
-## 12. Privacy and security
+## 13. Privacy and security
 
 The confirmed privacy boundary is “no personal activity data reaches the static application backend.” Since there is no application backend, static hosting receives asset requests only. This does not mean every external network interaction is private: map style/tile and optional Overpass providers can see IP address and requested geographic area.
 
@@ -270,7 +315,7 @@ The confirmed privacy boundary is “no personal activity data reaches the stati
 - Make export and clear-local-data controls obvious. Document that backup files contain sensitive location history and should be stored carefully.
 - Consider optional home-location masking as a later product decision; it was not confirmed and must not silently alter imported coordinates.
 
-## 13. Open technical spikes and product questions
+## 14. Open technical spikes and product questions
 
 | Question                                               | Why it matters                                                                                                                                                                         | Spike / decision gate                                                                                                                                                                                                                                              |
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -285,7 +330,7 @@ The confirmed privacy boundary is “no personal activity data reaches the stati
 
 Garmin Personal API remains a future investigation. Direct browser integration may encounter CORS, credential, authentication, and provider-policy constraints; no design should assume that a token alone makes it safe or possible. Reassess only after MVP and verify current official provider requirements at that time.
 
-## 14. ADR-style decisions
+## 15. ADR-style decisions
 
 ### ADR-001 — Client-only application
 
@@ -336,6 +381,13 @@ Garmin Personal API remains a future investigation. Direct browser integration m
 - **Decision:** Load each activity's full track with its metadata and render all stored tracks in one map source. If full-source updates become a bottleneck, make map updates incremental (send only new or changed tracks); revisit viewport scoping only if datasets grow well beyond hundreds.
 - **Consequences:** Memory holds every loaded track; no spatial index or cancellation machinery is needed for display. Spatial indexing may still return for street-coverage analysis in later phases.
 
-## 15. MVP exit criteria
+### ADR-008 — Cell aggregation over the built-in heatmap layer for the activity-type heatmap
+
+- **Status:** Recommended (continuous colour-mix variant selected by the user)
+- **Context:** The heatmap must encode two independent channels: colour by the ratio of the two most frequent activity types, opacity by total activity length. MapLibre's `heatmap-color` reads density only and cannot reference feature properties, so colour-by-composition is inexpressible in one heatmap layer; stacked per-type heatmap layers conflate intensity with hue and cannot answer hit-tests.
+- **Decision:** Aggregate tracks in Rust into square cells carrying per-type length totals, and render one fill layer whose colour is the Oklab interpolation of the top two types' palette colours at their ratio and whose opacity scales with total length. Keep MapLibre's heatmap layer out of the default rendering; a per-type stacked-heatmap "soft" mode may return later as an explicit toggle.
+- **Consequences:** Colour and opacity semantics are fully owned by Rust and testable without a browser; cells support exact tooltips and honest statistics, matching the "no invented precision" principle. The rendering is blockier than an organic heatmap, and fixed-size cells change apparent size with zoom unless debounced rebinning is added.
+
+## 16. MVP exit criteria
 
 The MVP is ready for broader use when a user can import the supplied archive types supported by the chosen parser path, review warnings, store hundreds of activities locally, see routes for their activities, filter/select activities, export a portable backup, restore it without data loss, and confirm by network inspection that no activity data reaches the application host or external map requests. Street coverage is a later phase and must be labeled approximate until validated against known cases.

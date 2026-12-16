@@ -3,9 +3,11 @@ use std::rc::Rc;
 use exercise_domain::{ActivityEntry, ActivityId, Coordinate};
 use indexmap::IndexMap;
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 
 mod adapter;
 pub(crate) mod geojson;
+mod heatmap;
 mod lifecycle;
 mod options;
 mod status;
@@ -57,6 +59,17 @@ pub fn MapLibreMap(
     let status = RwSignal::new(MapStatus::Starting);
     let handle = lifecycle::MapHandle::new();
 
+    // Heatmap state: an explicit toggle plus the zoom tier the grid is
+    // currently binned at. The zoom signal is fed by the bridge's moveend
+    // callback; the tier memo means panning within a tier costs nothing.
+    // Cell size and saturation are exposed as tuning controls while the
+    // defaults are being calibrated (PLAN.md §8).
+    let heatmap_enabled = RwSignal::new(false);
+    let heatmap_cell_px = RwSignal::new(heatmap::DEFAULT_CELL_PX);
+    let heatmap_saturation = RwSignal::new(heatmap::DEFAULT_SATURATION_DIAGONALS);
+    let (map_zoom, map_zoom_write) = RwSignal::new(zoom).split();
+    let heatmap_tier = Memo::new(move |_| heatmap::zoom_tier(map_zoom.get()));
+
     let options = Rc::new(MapOptions::openstreetmap(
         // One-time snapshot of the center at map construction, taken
         // untracked because component bodies run outside a reactive context.
@@ -88,6 +101,9 @@ pub fn MapLibreMap(
                     Ok(map) if handle.is_cancelled() => map.remove(),
                     Ok(map) => {
                         handle.store(map.clone());
+                        // The bridge's only JS→Rust channel: every moveend
+                        // reports the zoom level into the signal above.
+                        handle.watch_zoom(&map, move |zoom| map_zoom_write.set(zoom));
                         lifecycle::watch_map_load(map, status, handle, load_timeout_ms);
                     }
                     Err(reason) => {
@@ -106,6 +122,7 @@ pub fn MapLibreMap(
     // Reactively push track changes whenever the active entries or map
     // status change. Each run sends only the diff against what the source
     // already shows, so updates cost is proportional to what changed.
+    let heatmap_colors = activity_colors.clone();
     Effect::new({
         let handle = handle.clone();
         let mut rendered = IndexMap::<ActivityId, u64>::new();
@@ -124,12 +141,53 @@ pub fn MapLibreMap(
     });
 
     Effect::new({
-        let handle = handle;
+        let handle = handle.clone();
         move |_| {
             handle.with_ready_map(status, |map| {
                 if let Some(center) = center.get() {
                     map.update_center(center.to_array());
                 }
+            });
+        }
+    });
+
+    // Reactively push heatmap cell changes. Depends on the toggle, the zoom
+    // tier, the active entries, and map readiness; each run sends only the
+    // diff against the currently rendered cells. Disabling clears the cells
+    // and hides the layer; enabling recomputes from scratch.
+    Effect::new({
+        let handle = handle;
+        let activity_colors = heatmap_colors;
+        let mut rendered_cells = IndexMap::<String, heatmap::HeatmapCell>::new();
+        move |_| {
+            handle.with_ready_map(status, |map| {
+                let enabled = heatmap_enabled.get();
+                let tier = heatmap_tier.get();
+                if enabled {
+                    let diff = active_entries.with(|entries| {
+                        heatmap::cell_diff(
+                            &mut rendered_cells,
+                            entries,
+                            tier,
+                            heatmap_cell_px.get(),
+                            heatmap_saturation.get(),
+                            &activity_colors,
+                        )
+                    });
+                    if diff.change_count() > 0 {
+                        map.update_heatmap(&diff);
+                    }
+                } else if !rendered_cells.is_empty() {
+                    let ids = rendered_cells.keys().cloned().collect::<Vec<_>>();
+                    rendered_cells.clear();
+                    map.update_heatmap(&heatmap::HeatmapDiff {
+                        remove: ids,
+                        ..Default::default()
+                    });
+                }
+                // Also applies the track-line fade; the JS side remembers
+                // the mode so track layers created later match.
+                map.set_heatmap_mode(enabled);
             });
         }
     });
@@ -140,6 +198,48 @@ pub fn MapLibreMap(
         <section class="map-panel" aria-label="Activity map">
             <div class="map-toolbar">
                 <span class="map-label">"Activity map"</span>
+                <label class="map-heatmap-toggle" title="Show activity density by type as a cell heatmap">
+                    <input
+                        type="checkbox"
+                        prop:checked=move || heatmap_enabled.get()
+                        on:change=move |event| {
+                            let checked = event
+                                .target()
+                                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+                                .is_some_and(|input| input.checked());
+                            heatmap_enabled.set(checked);
+                        }
+                    />
+                    <span>"Heatmap"</span>
+                </label>
+                <div class="map-heatmap-tuning" hidden=move || !heatmap_enabled.get()>
+                    <label class="map-heatmap-tune" title="Target cell side length on screen, in pixels">
+                        <span class="map-heatmap-tune-label">
+                            "Cell " {move || format!("{:.0}", heatmap_cell_px.get())} "px"
+                        </span>
+                        <input
+                            type="range"
+                            min="8" max="64" step="4"
+                            prop:value=move || heatmap_cell_px.get()
+                            on:input=move |event| {
+                                set_number_input(event, heatmap_cell_px);
+                            }
+                        />
+                    </label>
+                    <label class="map-heatmap-tune" title="Cell saturates at this multiple of its diagonal">
+                        <span class="map-heatmap-tune-label">
+                            "Heat " {move || format!("{:.1}x", heatmap_saturation.get())}
+                        </span>
+                        <input
+                            type="range"
+                            min="2" max="12" step="0.5"
+                            prop:value=move || heatmap_saturation.get()
+                            on:input=move |event| {
+                                set_number_input(event, heatmap_saturation);
+                            }
+                        />
+                    </label>
+                </div>
                 <span class="map-status" aria-live="polite">
                     <span class="status-dot" aria-hidden="true"></span>
                     <span data-map-status-text>
@@ -188,5 +288,17 @@ pub fn MapLibreMap(
                 </div>
             </div>
         </section>
+    }
+}
+
+/// Reads a numeric form-control value into `signal`, ignoring unparseable
+/// intermediate states (a range input never produces them while dragging).
+fn set_number_input(event: leptos::ev::Event, signal: RwSignal<f64>) {
+    let value = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
+        .and_then(|input| input.value().parse::<f64>().ok());
+    if let Some(value) = value {
+        signal.set(value);
     }
 }

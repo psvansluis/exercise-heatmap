@@ -62,6 +62,13 @@ impl ActivityColors {
     pub fn hex_for(&self, activity_type: &ActivityType) -> String {
         to_hex(self.by_type.get(activity_type).unwrap_or(&self.default))
     }
+
+    /// The palette colour for `activity_type` itself (the fallback for
+    /// unlisted types), for callers that blend colours rather than format
+    /// them, e.g. the heatmap's Oklab mixes.
+    pub(crate) fn color_for(&self, activity_type: &ActivityType) -> TrackColor {
+        *self.by_type.get(activity_type).unwrap_or(&self.default)
+    }
 }
 
 impl Default for ActivityColors {
@@ -97,7 +104,7 @@ impl Serialize for ActivityColors {
 }
 
 /// Formats an opaque sRGB colour as `#rrggbb`, the form MapLibre expects.
-fn to_hex(color: &TrackColor) -> String {
+pub(crate) fn to_hex(color: &TrackColor) -> String {
     let rgba = color.to_rgba8();
     format!("#{:02x}{:02x}{:02x}", rgba.r, rgba.g, rgba.b)
 }

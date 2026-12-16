@@ -186,6 +186,69 @@ body {
   font-size: 0.78rem;
 }
 
+.map-heatmap-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--olive-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--olive);
+    cursor: pointer;
+  }
+}
+
+// Tuning controls for the heatmap, shown while it is enabled.
+.map-heatmap-tuning {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.map-heatmap-tune {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--olive-muted);
+  font-size: 0.72rem;
+
+  input[type="range"] {
+    width: 88px;
+    height: 12px;
+    margin: 0;
+    accent-color: var(--olive);
+    cursor: pointer;
+  }
+}
+
+.map-heatmap-tune-label {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// Hover tooltip for heatmap cells; text is precomputed in Rust.
+.map-heatmap-tooltip {
+  position: absolute;
+  z-index: 10;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(38, 40, 33, 0.92);
+  color: #f5f3ea;
+  font-family: "Special Elite", "Courier New", monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
 .status-dot {
   width: 7px;
   height: 7px;

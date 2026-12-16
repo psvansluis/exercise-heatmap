@@ -5,6 +5,7 @@ use std::{
 
 use leptos::prelude::*;
 use send_wrapper::SendWrapper;
+use wasm_bindgen::closure::Closure;
 
 use super::{
     adapter::{Map, timeout_future},
@@ -17,13 +18,19 @@ use super::{
 pub(crate) struct MapHandle {
     cancelled: SendWrapper<Rc<Cell<bool>>>,
     map_instance: SendWrapper<Rc<RefCell<Option<Map>>>>,
+    /// Keeps the zoom callback alive for the map's lifetime; dropping it
+    /// (on dispose) releases the Rust half of the JS→Rust channel.
+    zoom_callback: SharedCallback,
 }
+
+type SharedCallback = SendWrapper<Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>>>;
 
 impl MapHandle {
     pub(crate) fn new() -> Self {
         Self {
             cancelled: SendWrapper::new(Rc::new(Cell::new(false))),
             map_instance: SendWrapper::new(Rc::new(RefCell::new(None))),
+            zoom_callback: SendWrapper::new(Rc::new(RefCell::new(None))),
         }
     }
 
@@ -54,9 +61,19 @@ impl MapHandle {
         }
     }
 
+    /// Registers `on_zoom` with the renderer so every map `moveend` reports
+    /// the zoom level into Rust — the bridge's only JS→Rust channel. The
+    /// closure is kept alive until `dispose`.
+    pub(crate) fn watch_zoom(&self, map: &Map, on_zoom: impl FnMut(f64) + 'static) {
+        let closure = Closure::wrap(Box::new(on_zoom) as Box<dyn FnMut(f64)>);
+        map.on_move_end(&closure);
+        *self.zoom_callback.borrow_mut() = Some(closure);
+    }
+
     /// Cancels pending work and drops the stored map through the adapter.
     pub(crate) fn dispose(&self) {
         self.cancelled.set(true);
+        self.zoom_callback.borrow_mut().take();
         self.remove();
     }
 
