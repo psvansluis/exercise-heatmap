@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "description": "Development-time type checking for crates/app/public/maplibre.js (run by .github/workflows/deploy.yml). No JS build: the file ships as-is. maplibre-gl is types-only; the runtime module is loaded from the CDN at the version pinned in maplibreModuleUrl, so keep the two versions in sync.",
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "26.11.0",
+    "maplibre-gl": "6.18.0",
+    "typescript": "~5.9.2"
+  }
+}

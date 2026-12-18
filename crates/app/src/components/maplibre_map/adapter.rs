@@ -83,7 +83,8 @@ impl Map {
             && let Ok(js_colors) = colors
                 .serialize(&Serializer::new().serialize_maps_as_objects(true))
         {
-            let _ = update_tracks.call3(&api, &self.0, &js_data, &js_colors);
+            let _ = update_tracks.call3(&api, &self.0, &js_data, &js_colors)
+                .inspect_err(|error| log_rejected_diff("track", error));
         }
     }
 
@@ -94,7 +95,8 @@ impl Map {
             && let Ok(update_heatmap) = api_function(&api, "updateHeatmap")
             && let Ok(js_data) = serde_wasm_bindgen::to_value(diff)
         {
-            let _ = update_heatmap.call2(&api, &self.0, &js_data);
+            let _ = update_heatmap.call2(&api, &self.0, &js_data)
+                .inspect_err(|error| log_rejected_diff("heatmap", error));
         }
     }
 
@@ -145,6 +147,18 @@ impl Map {
 
 fn maplibre_api() -> Result<JsValue, JsValue> {
     Reflect::get(&js_sys::global(), &JsValue::from_str(ADAPTER_GLOBAL))
+}
+
+/// Logs a diff the renderer rejected (e.g. the adapter's `invalid-diff`
+/// validation) instead of discarding it: a silently-dropped diff would leave
+/// the map stale with no trace. The JS side tags the rejection reason on
+/// `error.reason` and puts the offending entry in the message.
+fn log_rejected_diff(source: &str, error: &JsValue) {
+    let message = Reflect::get(error, &JsValue::from_str("message"))
+        .ok()
+        .and_then(|message| message.as_string())
+        .unwrap_or_else(|| format!("{error:?}"));
+    log::error!("{source} diff rejected by the renderer: {message}");
 }
 
 fn api_function(api: &JsValue, name: &str) -> Result<Function, JsValue> {
