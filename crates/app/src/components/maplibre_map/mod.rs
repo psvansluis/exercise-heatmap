@@ -3,7 +3,6 @@ use std::rc::Rc;
 use exercise_domain::{ActivityEntry, ActivityId, Coordinate};
 use indexmap::IndexMap;
 use leptos::prelude::*;
-use wasm_bindgen::JsCast;
 
 mod adapter;
 pub(crate) mod geojson;
@@ -13,8 +12,8 @@ mod lifecycle;
 mod options;
 mod status;
 
-use crate::colors::ActivityColors;
 use self::adapter::Viewport;
+use crate::colors::ActivityColors;
 use adapter::Map;
 use heatmap_controls::HeatmapControls;
 use options::MapOptions;
@@ -105,9 +104,8 @@ pub fn MapLibreMap(
                         handle.store(map.clone());
                         // The bridge's only JS→Rust channel: every moveend
                         // reports the viewport into the signal above.
-                        handle.watch_viewport(&map, move |viewport| {
-                            map_viewport_write.set(viewport)
-                        });
+                        handle
+                            .watch_viewport(&map, move |viewport| map_viewport_write.set(viewport));
                         lifecycle::watch_map_load(map, status, handle, load_timeout_ms);
                     }
                     Err(reason) => {
