@@ -163,7 +163,10 @@ body {
   display: flex;
   min-height: 58px;
   align-items: center;
-  justify-content: space-between;
+  // Left cluster stays put; the status pins right. Never space-between:
+  // redistributing free space makes every middle child slide when a
+  // toolbar element (e.g. the Tune popover trigger) appears.
+  justify-content: flex-start;
   gap: 16px;
   padding: 0 22px;
   border-bottom: 1px solid var(--divider-light);
@@ -182,19 +185,182 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
   color: var(--olive-muted);
   font-size: 0.78rem;
+}
+
+// Generic popover: a trigger button with a panel anchored beneath it.
+// The panel drops into whatever room the layout leaves below the trigger.
+.popover {
+  position: relative;
+  display: inline-flex;
+}
+
+.popover-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--header-tint);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: inset 0 1px 2px rgba(58, 62, 50, 0.04);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: var(--signal-orange);
+    background: var(--cream);
+  }
+
+  &[aria-expanded="true"] {
+    border-color: var(--signal-orange);
+    background: var(--cream);
+    box-shadow: 0 0 0 2px rgba(212, 104, 42, 0.2);
+
+    .caret {
+      transform: rotate(180deg);
+      border-top-color: var(--signal-orange);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--signal-orange);
+    outline-offset: 2px;
+  }
+}
+
+// Inside the segmented control, the trigger sheds its own chrome: the
+// container carries the border, and a hairline separates the segments.
+// Colours follow the Clear button: quiet brown, signal tint on hover/open.
+.map-heatmap-control .popover-trigger {
+  border: 0;
+  border-left: 1px solid var(--divider);
+  border-radius: 0 9px 9px 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--brown);
+  padding: 0 11px;
+
+  .caret {
+    border-top-color: var(--brown);
+  }
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: rgba(212, 104, 42, 0.08);
+    border-left-color: var(--divider);
+    color: var(--signal-deep);
+
+    .caret {
+      border-top-color: var(--signal-deep);
+    }
+  }
+
+  &[aria-expanded="true"] .caret {
+    transform: rotate(180deg);
+  }
+
+  // The disabled tuner segment (heatmap off) keeps its space, dimmed.
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+
+    &:hover {
+      background: transparent;
+      color: var(--brown);
+    }
+  }
+}
+
+// Invisible click-catcher behind the open panel; `position: fixed` escapes
+// the map panel's `overflow: hidden`, so the panel may drop past toolbar
+// edges without being clipped. The explicit `[hidden]` rules beat these
+// display defaults, matching the toggling the component does.
+.popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: transparent;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.popover-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 30;
+  min-width: 230px;
+  padding: 16px 18px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  @include field-paper;
+  box-shadow: 0 18px 44px rgba(58, 62, 50, 0.18);
+
+  // Narrow screens: anchor to the trigger's right edge so the panel grows
+  // leftward and stays on screen.
+  @media (max-width: 480px) {
+    left: auto;
+    right: 0;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Heatmap control: one segmented unit in the import-controls pattern — a
+// primary segment (olive when the heatmap is on) and a quiet caret-only
+// popover trigger.
+.map-heatmap-control {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 32px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--header-tint);
+  box-shadow: 0 4px 16px rgba(58, 62, 50, 0.05);
 }
 
 .map-heatmap-toggle {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  padding: 0 12px;
+  border-radius: 9px 0 0 9px;
   color: var(--olive-muted);
   font-size: 0.78rem;
-  letter-spacing: 0.04em;
   cursor: pointer;
   user-select: none;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:not(:has(input:checked)):hover {
+    background: var(--cream);
+  }
+
+  // Checked = the primary segment look: olive field, cream text.
+  &:has(input:checked) {
+    background: var(--olive);
+    color: var(--cream);
+
+    input {
+      accent-color: var(--cream);
+    }
+  }
 
   input {
     width: 14px;
@@ -205,22 +371,23 @@ body {
   }
 }
 
-// Tuning controls for the heatmap, shown while it is enabled.
+// Heatmap tuning sliders, stacked inside the Tune popover.
 .map-heatmap-tuning {
-  display: inline-flex;
-  align-items: center;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .map-heatmap-tune {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 12px;
   color: var(--olive-muted);
   font-size: 0.72rem;
 
   input[type="range"] {
-    width: 88px;
+    width: 110px;
     height: 12px;
     margin: 0;
     accent-color: var(--olive);

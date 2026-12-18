@@ -8,6 +8,7 @@ use wasm_bindgen::JsCast;
 mod adapter;
 pub(crate) mod geojson;
 mod heatmap;
+mod heatmap_controls;
 mod lifecycle;
 mod options;
 mod status;
@@ -15,6 +16,7 @@ mod status;
 use crate::colors::ActivityColors;
 use self::adapter::Viewport;
 use adapter::Map;
+use heatmap_controls::HeatmapControls;
 use options::MapOptions;
 use status::{MapStatus, unavailable_message};
 
@@ -203,48 +205,11 @@ pub fn MapLibreMap(
         <section class="map-panel" aria-label="Activity map">
             <div class="map-toolbar">
                 <span class="map-label">"Activity map"</span>
-                <label class="map-heatmap-toggle" title="Show activity density by type as a cell heatmap">
-                    <input
-                        type="checkbox"
-                        prop:checked=move || heatmap_enabled.get()
-                        on:change=move |event| {
-                            let checked = event
-                                .target()
-                                .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
-                                .is_some_and(|input| input.checked());
-                            heatmap_enabled.set(checked);
-                        }
-                    />
-                    <span>"Heatmap"</span>
-                </label>
-                <div class="map-heatmap-tuning" hidden=move || !heatmap_enabled.get()>
-                    <label class="map-heatmap-tune" title="Target cell side length on screen, in pixels">
-                        <span class="map-heatmap-tune-label">
-                            "Cell " {move || format!("{:.0}", heatmap_cell_px.get())} "px"
-                        </span>
-                        <input
-                            type="range"
-                            min="8" max="64" step="4"
-                            prop:value=move || heatmap_cell_px.get()
-                            on:input=move |event| {
-                                set_number_input(event, heatmap_cell_px);
-                            }
-                        />
-                    </label>
-                    <label class="map-heatmap-tune" title="Cell saturates at this multiple of its diagonal">
-                        <span class="map-heatmap-tune-label">
-                            "Heat " {move || format!("{:.1}x", heatmap_saturation.get())}
-                        </span>
-                        <input
-                            type="range"
-                            min="2" max="12" step="0.5"
-                            prop:value=move || heatmap_saturation.get()
-                            on:input=move |event| {
-                                set_number_input(event, heatmap_saturation);
-                            }
-                        />
-                    </label>
-                </div>
+                <HeatmapControls
+                    enabled=heatmap_enabled
+                    cell_px=heatmap_cell_px
+                    saturation=heatmap_saturation
+                />
                 <span class="map-status" aria-live="polite">
                     <span class="status-dot" aria-hidden="true"></span>
                     <span data-map-status-text>
@@ -293,17 +258,5 @@ pub fn MapLibreMap(
                 </div>
             </div>
         </section>
-    }
-}
-
-/// Reads a numeric form-control value into `signal`, ignoring unparseable
-/// intermediate states (a range input never produces them while dragging).
-fn set_number_input(event: leptos::ev::Event, signal: RwSignal<f64>) {
-    let value = event
-        .target()
-        .and_then(|target| target.dyn_into::<web_sys::HtmlInputElement>().ok())
-        .and_then(|input| input.value().parse::<f64>().ok());
-    if let Some(value) = value {
-        signal.set(value);
     }
 }

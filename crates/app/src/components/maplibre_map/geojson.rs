@@ -21,9 +21,11 @@ pub(crate) struct GeoJsonLineString {
 }
 
 #[derive(Clone, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct GeoJsonProperties {
-    pub activity_id: String,
+    /// Serialized key matches the map's `["get", "activityType"]` color
+    /// expression; a mismatch silently degrades every track to the
+    /// default color.
+    #[serde(rename = "activityType")]
     pub activity_type: String,
 }
 
@@ -96,7 +98,6 @@ pub(crate) fn entry_feature(entry: &ActivityEntry) -> Option<GeoJsonFeature> {
             coordinates,
         },
         properties: GeoJsonProperties {
-            activity_id: entry.activity.id.0.clone(),
             activity_type: activity_type_label(&entry.activity.activity_type),
         },
     })
@@ -416,13 +417,25 @@ mod tests {
     }
 
     #[test]
-    fn properties_contain_correct_activity_id_and_type() {
+    fn properties_contain_activity_type() {
         let track = sample_track("run-42", vec![point(52.37, 4.89), point(52.38, 4.90)]);
         let entry = ActivityEntry::new(sample_activity("run-42", ActivityType::Ride), Some(track));
         let (_, diff) = run(&[entry]);
 
         let props = &diff.add[0].properties;
-        assert_eq!(props.activity_id, "run-42");
         assert_eq!(props.activity_type, "Ride");
+    }
+
+    #[test]
+    fn activity_type_serializes_with_the_color_expression_key() {
+        // The bridge's track-color expression reads `["get", "activityType"]`;
+        // a snake_case key would make every track render in the default
+        // color with no error anywhere.
+        let track = sample_track("run-42", vec![point(52.37, 4.89), point(52.38, 4.90)]);
+        let entry = ActivityEntry::new(sample_activity("run-42", ActivityType::Ride), Some(track));
+        let (_, diff) = run(&[entry]);
+
+        let json = serde_json::to_string(&diff.add[0]).unwrap();
+        assert!(json.contains("\"activityType\":\"Ride\""), "{json}");
     }
 }
