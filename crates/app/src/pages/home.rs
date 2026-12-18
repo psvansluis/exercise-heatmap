@@ -164,10 +164,16 @@ fn handle_activity_update(
             map_center.set(Option::None);
         }
         ActivityUpdate::Extend(entries) => {
-            map_center.update(|center| {
-                if center.is_none() {
+            // `maybe_update` because `update` notifies subscribers even when
+            // the closure leaves the value untouched; a no-op notification
+            // every batch would re-run the map's center effect mid-import
+            // and snap the viewport back while the user is panning.
+            map_center.maybe_update(|center| match center {
+                None => {
                     *center = first_map_center(&entries);
+                    center.is_some()
                 }
+                _ => false,
             });
             for entry in entries {
                 let activity_id = entry.activity.id.clone();
