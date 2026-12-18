@@ -2,11 +2,14 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
+use super::geojson::{LngLatLike, lng_lat};
+use exercise_domain::Coordinate;
+
 /// Camera, controls, and style configuration for the map renderer.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MapOptions {
-    pub center: [f64; 2],
+    pub center: LngLatLike,
     pub zoom: f64,
     pub min_zoom: f64,
     pub max_zoom: f64,
@@ -17,7 +20,7 @@ pub struct MapOptions {
 impl MapOptions {
     /// Configuration for the OpenStreetMap raster basemap this app renders.
     pub fn openstreetmap(
-        center: [f64; 2],
+        center: Coordinate,
         zoom: f64,
         min_zoom: f64,
         max_zoom: f64,
@@ -25,7 +28,7 @@ impl MapOptions {
         tile_attribution: String,
     ) -> Self {
         Self {
-            center,
+            center: lng_lat(center),
             zoom,
             min_zoom,
             max_zoom,
@@ -92,6 +95,7 @@ pub struct RasterLayer {
 #[cfg(test)]
 mod tests {
     use super::MapOptions;
+    use exercise_domain::Coordinate;
     use serde::Serialize;
     use serde_wasm_bindgen::Serializer;
     use wasm_bindgen::JsValue;
@@ -99,7 +103,7 @@ mod tests {
 
     fn sample() -> MapOptions {
         MapOptions::openstreetmap(
-            [4.895, 52.37],
+            Coordinate::new(4.895, 52.37),
             10.0,
             2.0,
             19.0,

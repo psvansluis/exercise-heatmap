@@ -235,8 +235,7 @@ impl ActivityEntry {
 
 /// A geographic coordinate pair in degrees: longitude (east-positive) and
 /// latitude (north-positive). Construct through [`Coordinate::new`] so the
-/// axis order is explicit at every call site; map/GeoJSON consumers take the
-/// `[longitude, latitude]` array via [`Coordinate::to_array`].
+/// axis order is explicit at every call site.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Coordinate {
     pub longitude: f64,
@@ -258,11 +257,6 @@ impl Coordinate {
             && (-90.0..=90.0).contains(&self.latitude)
             && self.longitude.is_finite()
             && (-180.0..=180.0).contains(&self.longitude)
-    }
-
-    /// The `[longitude, latitude]` array order used by GeoJSON and MapLibre.
-    pub fn to_array(self) -> [f64; 2] {
-        [self.longitude, self.latitude]
     }
 
     /// The coordinate halfway to `other`: longitude along the shorter arc, so

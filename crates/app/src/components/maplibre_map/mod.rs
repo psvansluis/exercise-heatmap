@@ -13,6 +13,7 @@ mod options;
 mod status;
 
 use crate::colors::ActivityColors;
+use self::adapter::Viewport;
 use adapter::Map;
 use options::MapOptions;
 use status::{MapStatus, unavailable_message};
@@ -60,15 +61,17 @@ pub fn MapLibreMap(
     let handle = lifecycle::MapHandle::new();
 
     // Heatmap state: an explicit toggle plus the zoom tier the grid is
-    // currently binned at. The zoom signal is fed by the bridge's moveend
-    // callback; the tier memo means panning within a tier costs nothing.
-    // Cell size and saturation are exposed as tuning controls while the
-    // defaults are being calibrated (PLAN.md §8).
+    // currently binned at. The viewport signal is fed by the bridge's
+    // moveend callback; the tier memo means panning within a tier costs
+    // nothing. Cell size and saturation are exposed as tuning controls
+    // while the defaults are being calibrated (PLAN.md §8).
     let heatmap_enabled = RwSignal::new(false);
     let heatmap_cell_px = RwSignal::new(heatmap::DEFAULT_CELL_PX);
     let heatmap_saturation = RwSignal::new(heatmap::DEFAULT_SATURATION_DIAGONALS);
-    let (map_zoom, map_zoom_write) = RwSignal::new(zoom).split();
-    let heatmap_tier = Memo::new(move |_| heatmap::zoom_tier(map_zoom.get()));
+    let initial_center = center.get_untracked().unwrap_or(Coordinate::new(0.0, 0.0));
+    let (map_viewport, map_viewport_write) =
+        RwSignal::new(Viewport::initial(initial_center, zoom)).split();
+    let heatmap_tier = Memo::new(move |_| heatmap::zoom_tier(map_viewport.get().zoom));
 
     let options = Rc::new(MapOptions::openstreetmap(
         // One-time snapshot of the center at map construction, taken
@@ -76,10 +79,7 @@ pub fn MapLibreMap(
         // The map is only mounted once a center exists (`MapWrapper`'s
         // `Show` gates on it); the fallback only covers the transient state,
         // and later center changes flow through the center effect below.
-        center
-            .get_untracked()
-            .map(Coordinate::to_array)
-            .unwrap_or([0.0, 0.0]),
+        initial_center,
         zoom,
         min_zoom,
         max_zoom,
@@ -102,8 +102,10 @@ pub fn MapLibreMap(
                     Ok(map) => {
                         handle.store(map.clone());
                         // The bridge's only JS→Rust channel: every moveend
-                        // reports the zoom level into the signal above.
-                        handle.watch_zoom(&map, move |zoom| map_zoom_write.set(zoom));
+                        // reports the viewport into the signal above.
+                        handle.watch_viewport(&map, move |viewport| {
+                            map_viewport_write.set(viewport)
+                        });
                         lifecycle::watch_map_load(map, status, handle, load_timeout_ms);
                     }
                     Err(reason) => {
@@ -145,7 +147,7 @@ pub fn MapLibreMap(
         move |_| {
             handle.with_ready_map(status, |map| {
                 if let Some(center) = center.get() {
-                    map.update_center(center.to_array());
+                    map.update_center(center);
                 }
             });
         }

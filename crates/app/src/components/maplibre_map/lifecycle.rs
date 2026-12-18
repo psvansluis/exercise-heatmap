@@ -5,10 +5,10 @@ use std::{
 
 use leptos::prelude::*;
 use send_wrapper::SendWrapper;
-use wasm_bindgen::closure::Closure;
+use wasm_bindgen::{JsValue, closure::Closure};
 
 use super::{
-    adapter::{Map, timeout_future},
+    adapter::{Map, Viewport, timeout_future},
     status::{MSG_TILES, MapStatus},
 };
 
@@ -18,19 +18,19 @@ use super::{
 pub(crate) struct MapHandle {
     cancelled: SendWrapper<Rc<Cell<bool>>>,
     map_instance: SendWrapper<Rc<RefCell<Option<Map>>>>,
-    /// Keeps the zoom callback alive for the map's lifetime; dropping it
-    /// (on dispose) releases the Rust half of the JS→Rust channel.
-    zoom_callback: SharedCallback,
+    /// Keeps the viewport callback alive for the map's lifetime; dropping
+    /// it (on dispose) releases the Rust half of the JS→Rust channel.
+    viewport_callback: SharedCallback,
 }
 
-type SharedCallback = SendWrapper<Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>>>;
+type SharedCallback = SendWrapper<Rc<RefCell<Option<Closure<dyn FnMut(JsValue)>>>>>;
 
 impl MapHandle {
     pub(crate) fn new() -> Self {
         Self {
             cancelled: SendWrapper::new(Rc::new(Cell::new(false))),
             map_instance: SendWrapper::new(Rc::new(RefCell::new(None))),
-            zoom_callback: SendWrapper::new(Rc::new(RefCell::new(None))),
+            viewport_callback: SendWrapper::new(Rc::new(RefCell::new(None))),
         }
     }
 
@@ -61,19 +61,27 @@ impl MapHandle {
         }
     }
 
-    /// Registers `on_zoom` with the renderer so every map `moveend` reports
-    /// the zoom level into Rust — the bridge's only JS→Rust channel. The
+    /// Registers `on_viewport` with the renderer so every map `moveend`
+    /// reports the viewport into Rust — the bridge's only JS→Rust channel.
+    /// The payload arrives as a `JsValue` and is deserialized here, at the
+    /// bridge edge; a malformed report is logged, not panicked on. The
     /// closure is kept alive until `dispose`.
-    pub(crate) fn watch_zoom(&self, map: &Map, on_zoom: impl FnMut(f64) + 'static) {
-        let closure = Closure::wrap(Box::new(on_zoom) as Box<dyn FnMut(f64)>);
-        map.on_move_end(&closure);
-        *self.zoom_callback.borrow_mut() = Some(closure);
+    pub(crate) fn watch_viewport(&self, map: &Map, on_viewport: impl FnMut(Viewport) + 'static) {
+        let on_viewport = RefCell::new(on_viewport);
+        let closure = Closure::wrap(Box::new(move |value: JsValue| {
+            match serde_wasm_bindgen::from_value::<Viewport>(value) {
+                Ok(viewport) => on_viewport.borrow_mut()(viewport),
+                Err(error) => log::error!("viewport report rejected: {error}"),
+            }
+        }) as Box<dyn FnMut(JsValue)>);
+        map.on_viewport_change(&closure);
+        *self.viewport_callback.borrow_mut() = Some(closure);
     }
 
     /// Cancels pending work and drops the stored map through the adapter.
     pub(crate) fn dispose(&self) {
         self.cancelled.set(true);
-        self.zoom_callback.borrow_mut().take();
+        self.viewport_callback.borrow_mut().take();
         self.remove();
     }
 

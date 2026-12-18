@@ -1,13 +1,14 @@
 use js_sys::{Function, Promise, Reflect};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_wasm_bindgen::Serializer;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 use wasm_bindgen_futures::JsFuture;
 
-use super::geojson::TrackDiff;
+use super::geojson::{self, TrackDiff};
 use super::heatmap::HeatmapDiff;
 use super::options::MapOptions;
 use crate::colors::ActivityColors;
+use exercise_domain::{BoundingBox, Coordinate};
 
 const ADAPTER_GLOBAL: &str = "exerciseMapLibre";
 
@@ -43,6 +44,34 @@ impl AdapterReason {
 /// A live map instance owned by the renderer.
 #[derive(Clone)]
 pub(crate) struct Map(JsValue);
+
+/// What part of the world the map currently shows: the typed view of the
+/// payload the bridge reports on every `moveend` (its only JS→Rust channel).
+/// The natural unit for any "what is the user looking at" computation —
+/// zoom-tier binning today, visited-street queries later.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Viewport {
+    pub center: Coordinate,
+    pub zoom: f64,
+    pub bounds: BoundingBox,
+}
+
+impl Viewport {
+    /// The viewport implied by the map's construction options, used until
+    /// the first `moveend` reports. The bounds are unknown at that point and
+    /// collapse to the center point; nothing reads them before the first
+    /// report arrives.
+    pub(crate) fn initial(center: Coordinate, zoom: f64) -> Self {
+        Self {
+            center,
+            zoom,
+            bounds: BoundingBox {
+                southwest: center,
+                northeast: center,
+            },
+        }
+    }
+}
 
 impl Map {
     fn from_value(value: JsValue) -> Option<Self> {
@@ -111,10 +140,12 @@ impl Map {
         }
     }
 
-    /// Registers a zoom callback with the JS adapter; the bridge's only
-    /// JS→Rust channel. `callback` must be kept alive by the caller for as
-    /// long as the map lives.
-    pub(crate) fn on_move_end(&self, callback: &Closure<dyn FnMut(f64)>) {
+    /// Registers a viewport callback with the JS adapter: the bridge's only
+    /// JS→Rust channel, reporting center, zoom, and bounds after every
+    /// `moveend`. The payload crosses as a `JsValue`; `lifecycle` owns its
+    /// deserialization into [`Viewport`]. `callback` must be kept alive by
+    /// the caller for as long as the map lives.
+    pub(crate) fn on_viewport_change(&self, callback: &Closure<dyn FnMut(JsValue)>) {
         if let Ok(api) = maplibre_api()
             && let Ok(on_viewport_change) = api_function(&api, "onViewportChange")
         {
@@ -122,14 +153,14 @@ impl Map {
         }
     }
 
-    pub(crate) fn update_center(&self, center: [f64; 2]) {
+    pub(crate) fn update_center(&self, center: Coordinate) {
         if let Ok(api) = maplibre_api()
             && let Ok(update_center) = api_function(&api, "updateCenter")
         {
             let _ = update_center.call2(
                 &api,
                 &self.0,
-                &serde_wasm_bindgen::to_value(&center).unwrap(),
+                &serde_wasm_bindgen::to_value(&geojson::lng_lat(center)).unwrap(),
             );
         }
     }
@@ -211,9 +242,29 @@ pub(crate) fn timeout_future(ms: u32) -> JsFuture {
 
 #[cfg(test)]
 mod tests {
-    use super::AdapterReason;
+    use super::{AdapterReason, Viewport};
+    use exercise_domain::Coordinate;
     use wasm_bindgen::JsValue;
     use wasm_bindgen_test::*;
+
+    /// The serde shape `Viewport` deserializes from must match what
+    /// `onViewportChange` builds in maplibre.js, field for field.
+    #[test]
+    fn viewport_deserializes_from_the_bridge_payload() {
+        let payload = serde_json::json!({
+            "center": { "longitude": 4.9, "latitude": 52.37 },
+            "zoom": 11.4,
+            "bounds": {
+                "southwest": { "longitude": 4.8, "latitude": 52.3 },
+                "northeast": { "longitude": 5.0, "latitude": 52.45 },
+            },
+        });
+        let viewport: Viewport = serde_json::from_value(payload).unwrap();
+        assert_eq!(viewport.zoom, 11.4);
+        assert_eq!(viewport.center, Coordinate::new(4.9, 52.37));
+        assert_eq!(viewport.bounds.southwest, Coordinate::new(4.8, 52.3));
+        assert_eq!(viewport.bounds.northeast, Coordinate::new(5.0, 52.45));
+    }
 
     #[wasm_bindgen_test]
     fn adapter_reasons_map_from_js_values() {

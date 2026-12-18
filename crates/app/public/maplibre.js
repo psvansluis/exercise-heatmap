@@ -520,14 +520,47 @@ function setHeatmapMode(map, enabled) {
 }
 
 /**
- * The bridge's only JS→Rust channel: report the zoom level after every
- * moveend. Rust quantizes it into tiers so rebinning stays rare.
+ * The viewport the bridge reports to Rust after every `moveend` — the
+ * shapes match the serde field names of `adapter::Viewport` (center and
+ * bounds as plain longitude/latitude objects).
+ *
+ * @typedef {{
+ *   center: { longitude: number, latitude: number },
+ *   zoom: number,
+ *   bounds: {
+ *     southwest: { longitude: number, latitude: number },
+ *     northeast: { longitude: number, latitude: number },
+ *   },
+ * }} Viewport
+ */
+
+/**
+ * The bridge's only JS→Rust channel: report the viewport (center, zoom,
+ * bounds) after every moveend, so Rust can react to what the user is
+ * looking at without further round-trips.
  *
  * @param {MapInstance} map
- * @param {(zoom: number) => void} callback
+ * @param {(viewport: Viewport) => void} callback
  */
 function onViewportChange(map, callback) {
-  map.on("moveend", () => callback(map.getZoom()));
+  map.on("moveend", () => {
+    const center = map.getCenter();
+    const bounds = map.getBounds();
+    callback({
+      center: { longitude: center.lng, latitude: center.lat },
+      zoom: map.getZoom(),
+      bounds: {
+        southwest: {
+          longitude: bounds.getWest(),
+          latitude: bounds.getSouth(),
+        },
+        northeast: {
+          longitude: bounds.getEast(),
+          latitude: bounds.getNorth(),
+        },
+      },
+    });
+  });
 }
 
 /**

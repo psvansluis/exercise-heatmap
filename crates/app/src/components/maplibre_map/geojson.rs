@@ -1,6 +1,6 @@
 use std::hash::{Hash, Hasher};
 
-use exercise_domain::{ActivityEntry, ActivityId, ActivityType, TrackPoint};
+use exercise_domain::{ActivityEntry, ActivityId, ActivityType, Coordinate, TrackPoint};
 use indexmap::IndexMap;
 use serde::Serialize;
 
@@ -17,7 +17,7 @@ pub(crate) struct GeoJsonFeature {
 #[derive(Clone, Debug, Serialize)]
 pub(crate) struct GeoJsonLineString {
     r#type: &'static str,
-    pub coordinates: Vec<[f64; 2]>,
+    pub coordinates: Vec<LngLatLike>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -64,15 +64,24 @@ pub(crate) fn activity_type_label(t: &ActivityType) -> String {
     }
 }
 
+/// The `[longitude, latitude]` pair that GeoJSON positions and MapLibre's
+/// `LngLatLike` both expect. Every axis-ordered array crossing to the map
+/// carries this name; `lng_lat` builds one from a domain `Coordinate`.
+pub(crate) type LngLatLike = [f64; 2];
+
+pub(crate) fn lng_lat(coordinate: Coordinate) -> LngLatLike {
+    [coordinate.longitude, coordinate.latitude]
+}
+
 /// The GeoJSON feature for an entry's track, or `None` when the entry has
 /// no track or fewer than two valid coordinates.
 pub(crate) fn entry_feature(entry: &ActivityEntry) -> Option<GeoJsonFeature> {
     let track = entry.track.as_ref()?;
-    let coordinates: Vec<[f64; 2]> = track
+    let coordinates: Vec<LngLatLike> = track
         .points
         .iter()
         .filter(|p| p.has_valid_coordinates())
-        .map(|p| p.coordinate.to_array())
+        .map(|p| lng_lat(p.coordinate))
         .collect();
 
     if coordinates.len() < 2 {

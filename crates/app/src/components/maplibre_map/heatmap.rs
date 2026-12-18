@@ -9,7 +9,7 @@ use exercise_domain::{ActivityEntry, ActivityType, BoundingBox, Coordinate, Trac
 use indexmap::IndexMap;
 use serde::Serialize;
 
-use super::geojson::activity_type_label;
+use super::geojson::{LngLatLike, activity_type_label};
 use crate::colors::{ActivityColors, TrackColor, to_hex};
 
 /// Default: a cell saturates at this multiple of its physical diagonal
@@ -40,7 +40,7 @@ pub(crate) struct HeatmapCell {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct HeatmapPolygon {
     r#type: &'static str,
-    coordinates: Vec<Vec<[f64; 2]>>,
+    coordinates: Vec<Vec<LngLatLike>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -171,7 +171,7 @@ impl CellIndex {
 /// 360° exactly, so no longitude wrapping is needed here. A cell straddling
 /// the antimeridian accumulates the length on both sides but its polygon
 /// covers only the western side — a sliver-sized artifact at one meridian.
-fn geojson_ring(bounds: &BoundingBox) -> Vec<[f64; 2]> {
+fn geojson_ring(bounds: &BoundingBox) -> Vec<LngLatLike> {
     let west = bounds.southwest.longitude;
     let south = bounds.southwest.latitude;
     let east = bounds.northeast.longitude;
