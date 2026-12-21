@@ -94,17 +94,10 @@ fn MapWrapper(
             fallback=move || {
                 view! {
                     <div class="no-map-message">
-                        <div class="no-map-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
-                                <line x1="9" y1="3" x2="9" y2="18" />
-                                <line x1="15" y1="6" x2="15" y2="21" />
-                                <line x1="3" y1="3" x2="21" y2="21" stroke="var(--signal-orange)" stroke-width="2.5" />
-                            </svg>
-                        </div>
+                        <i class="iconoir-map-xmark no-map-icon" aria-hidden="true"/>
                         <div class="no-map-content">
                             <h2>"No activities to show on the map"</h2>
-                            <p>"Check your filters or enable activities using the checkboxes in the table above."</p>
+                            <p>"Upload at least one activity with a track to display the map."</p>
                         </div>
                     </div>
                 }
