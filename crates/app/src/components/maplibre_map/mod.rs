@@ -232,7 +232,7 @@ pub fn MapLibreMap(
                     aria-live="polite"
                     hidden=move || status.get() == MapStatus::Ready
                 >
-                    <span class="map-placeholder-icon" aria-hidden="true">"⌖"</span>
+                    <i class="iconoir-map map-placeholder-icon" aria-hidden="true"/>
                     <p class="map-placeholder-title">
                         {move || match status.get() {
                             MapStatus::Starting => "Starting the map",
